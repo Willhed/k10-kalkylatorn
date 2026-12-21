@@ -7,6 +7,8 @@
   let { utrymme, breakEven, target } = $props();
 
   let resultatSyns = $state(false);
+  // Sparat utrymme skjuter upp skattevinsten, så att första året skiljer sig från de följande
+  let forstaSkiljer = $derived(breakEven.forstaAret.besparing < breakEven.besparing);
 
   $effect(() => {
     if (!target) return;
@@ -24,9 +26,9 @@
     <span class="bar-value">{formatSEK(utrymme)}</span>
   </a>
   <a href="#holdingbolag" data-umami-event="Resultatrad – holding">
-    <span class="bar-label">Holdingbolag, netto</span>
-    <span class="bar-value" class:positive={breakEven.lonsamt} class:negative={!breakEven.lonsamt}>
-      {breakEven.netto >= 0 ? '+' : '−'}{formatSEK(Math.abs(breakEven.netto))}/&aring;r
+    <span class="bar-label">Holdingbolag, netto{forstaSkiljer ? ' år 1' : ''}</span>
+    <span class="bar-value" class:positive={breakEven.forstaAret.lonsamt} class:negative={!breakEven.forstaAret.lonsamt}>
+      {breakEven.forstaAret.netto >= 0 ? '+' : '−'}{formatSEK(Math.abs(breakEven.forstaAret.netto))}{forstaSkiljer ? '' : '/år'}
     </span>
   </a>
 </nav>

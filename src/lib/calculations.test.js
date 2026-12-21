@@ -110,4 +110,24 @@ describe('beraknaBreakEven', () => {
     expect(r.lonsamt).toBe(false);
     expect(r.breakEvenUttag).toBeNull();
   });
+
+  it('ger ingen skattevinst så länge sparat utrymme täcker utdelningen', () => {
+    // 300 000 − 80 600 = 219 400 kr per år ur det sparade; 1 000 000 räcker 4 hela år
+    const r = beraknaBreakEven(DIREKT, HOLDING, 5_000, 7_500, 300_000, 1_000_000);
+    expect(r.forstaAret.netto).toBe(-5_000);
+    expect(r.forstaAret.lonsamt).toBe(false);
+    expect(r.arMedSparat).toBe(4);
+    expect(r.netto).toBeCloseTo(60_820, 6);
+  });
+
+  it('räknar första årets vinst på det som det sparade utrymmet inte täcker', () => {
+    const r = beraknaBreakEven(DIREKT, HOLDING, 5_000, 7_500, 300_000, 100_000);
+    expect(r.forstaAret.lagbeskattatExtra).toBe(119_400);
+    expect(r.arMedSparat).toBe(0);
+  });
+
+  it('ger samma svar första året som senare utan sparat utrymme', () => {
+    const r = beraknaBreakEven(DIREKT, HOLDING, 5_000, 7_500);
+    expect(r.forstaAret.netto).toBe(r.netto);
+  });
 });

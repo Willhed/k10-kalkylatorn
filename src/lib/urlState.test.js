@@ -26,6 +26,7 @@ describe('readState', () => {
       ...DEFAULTS,
       agarandel: 33.55,
       totalLonesumma: 4_000_000,
+      egenLon: 0,
       omkostnadsbeloppDirekt: 250_000,
       sparatUtrymme: 150_000,
       omkostnadsbeloppHolding: 50_000,

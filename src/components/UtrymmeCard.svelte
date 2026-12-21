@@ -2,7 +2,7 @@
   import { formatSEK } from '../lib/formatters.js';
   import { UTDELNINGSAR, IBB_AR, KAPITALSKATT } from '../lib/constants.js';
 
-  let { direktResult, sparatUtrymme, egenLon, utrymme: totalt } = $props();
+  let { direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt } = $props();
 </script>
 
 <div class="card utrymme-card" id="utdelningsutrymme">
@@ -29,14 +29,15 @@
       <dt>
         L&ouml;nebaserat utrymme
         {#if direktResult.capApplied}
-          <span class="tag" title="Begränsat till 50 × ägarens lön">50&times;-tak</span>
+          <span class="tag" title="Begränsat till 50 × din eller en närståendes lön">50&times;-tak</span>
         {/if}
       </dt>
       <dd>{formatSEK(direktResult.lonebaseratUtrymme)}</dd>
-      {#if direktResult.lonebaseratUtrymme > 0}
+      {#if direktResult.capApplied}
         <dd class="row-note">
-          F&ouml;ruts&auml;tter att du och dina n&auml;rst&aring;ende fick minst {formatSEK(egenLon)} i
-          kontant l&ouml;n fr&aring;n bolaget {IBB_AR}, annars begr&auml;nsas det av 50&times;-taket.
+          Begr&auml;nsat till 50 g&aring;nger l&ouml;nen p&aring; {formatSEK(egenLon)}. F&ouml;r hela utrymmet p&aring;
+          {formatSEK(direktResult.lonebaseratRaw)} hade du eller n&aring;gon n&auml;rst&aring;ende beh&ouml;vt minst
+          {formatSEK(lonForFulltUtrymme)} i kontant l&ouml;n fr&aring;n bolaget {IBB_AR}.
         </dd>
       {/if}
     </div>

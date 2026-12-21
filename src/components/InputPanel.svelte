@@ -1,11 +1,13 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
-  import { clamp, parseNumber, roundTo, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { aterstall, clamp, parseNumber, roundTo, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { IBB_AR } from '../lib/constants.js';
   import NumberField from './NumberField.svelte';
 
   let {
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
+    egenLon = $bindable(),
     omkostnadsbeloppDirekt = $bindable(),
     sparatUtrymme = $bindable(),
     omkostnadsbeloppHolding = $bindable(),
@@ -70,6 +72,15 @@
   />
 
   <NumberField
+    id="egen-lon"
+    label="Din lön {IBB_AR}"
+    bind:value={egenLon}
+    sliderMax={1_500_000}
+    step={10_000}
+    help="Kontant bruttolön från bolaget under {IBB_AR}, inklusive lön från dotterföretag. Fick en närstående, t.ex. make eller förälder, högre lön från bolaget anger du den i stället. Det lönebaserade utrymmet får vara högst 50 gånger beloppet."
+  />
+
+  <NumberField
     id="omkostnad-direkt"
     label="Omkostnadsbelopp"
     bind:value={omkostnadsbeloppDirekt}
@@ -123,11 +134,11 @@
           value={formatPercent(bolag.andel)}
           onfocus={handleFocus}
           onblur={(e) => {
-            const val = parseNumber(e.target.value);
+            const val = parseNumber(e.target.value, { decimaltal: true });
             if (!isNaN(val)) {
               ovrigaBolag[i].andel = clamp(roundTo(val, 2), 1, 100);
               e.target.value = formatPercent(ovrigaBolag[i].andel);
-            }
+            } else aterstall(e);
           }}
           onkeydown={handleKeydown}
         />

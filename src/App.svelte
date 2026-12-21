@@ -39,10 +39,13 @@
   let dotterbolagOverride = $state(start.dotterbolagOverride);
   let arDotterbolag = $derived(agarandel > 50 || dotterbolagOverride);
 
+  // Din eller en närståendes kontanta lön föregående år; sätter 50×-taket (57 kap. 16 § IL)
+  let egenLon = $state(start.egenLon);
+
   // Beräkna minsta lön för att undvika 50×-taket
   // 50×-tak: lönebaseratCap = 50 × egenLon ≥ lönebaseratRaw
   // → egenLon ≥ lönebaseratRaw / 50
-  let egenLon = $derived(
+  let lonForFulltUtrymme = $derived(
     Math.ceil(
       Math.max(0, (agarandel / 100) * totalLonesumma - LONEAVDRAG_FACTOR * IBB)
         * LONEBASERAT_PERCENTAGE / LONEBASERAT_CAP_FACTOR
@@ -78,6 +81,7 @@
       holdingKostnad,
       holdingStartKostnad,
       planeradUtdelningAktiv ? planeradUtdelning : null,
+      sparatUtrymme,
     )
   );
 
@@ -86,6 +90,7 @@
     const query = writeState({
       agarandel,
       totalLonesumma,
+      egenLon,
       omkostnadsbeloppDirekt,
       sparatUtrymme,
       omkostnadsbeloppHolding,
@@ -117,6 +122,7 @@
       <InputPanel
         bind:agarandel
         bind:totalLonesumma
+        bind:egenLon
         bind:omkostnadsbeloppDirekt
         bind:sparatUtrymme
         bind:omkostnadsbeloppHolding
@@ -129,7 +135,7 @@
     </div>
 
     <div class="right-col" bind:this={resultatKolumn}>
-      <UtrymmeCard {direktResult} {sparatUtrymme} {egenLon} {utrymme} />
+      <UtrymmeCard {direktResult} {sparatUtrymme} {egenLon} {lonForFulltUtrymme} {utrymme} />
 
       <section class="step-two" id="steg-2">
         <h2><span class="step">Steg 2</span> Skulle ett holdingbolag l&ouml;na sig?</h2>
@@ -141,8 +147,9 @@
           <!-- 57 kap. 15 och 21 §§ samt 48 a kap. 2-10 §§ IL -->
           <div class="sparat-info">
             <p>
-              Ditt sparade utdelningsutrymme p&aring; {formatSEK(sparatUtrymme)} ing&aring;r inte i
-              j&auml;mf&ouml;relsen. Det h&ouml;r till dina nuvarande aktier, och vad som h&auml;nder med det
+              Ditt sparade utdelningsutrymme p&aring; {formatSEK(sparatUtrymme)} h&ouml;r till dina
+              nuvarande aktier. S&aring; l&auml;nge det t&auml;cker utdelningen ger holdingbolaget ingen
+              skattevinst, och det r&auml;knar vi med nedan. Vad som h&auml;nder med det sparade utrymmet
               beror p&aring; hur aktierna flyttas till holdingbolaget:
             </p>
             <ul>
@@ -169,6 +176,7 @@
         {breakEven}
         {direktResult}
         {holdingResult}
+        {sparatUtrymme}
         {shareUrl}
         bind:planeradUtdelningAktiv
         bind:planeradUtdelning
@@ -182,6 +190,7 @@
   <K10Card
     bind:agarandel
     bind:totalLonesumma
+    bind:egenLon
     bind:sparatUtrymme
     bind:omkostnadsbelopp={omkostnadsbeloppDirekt}
     bind:ovrigaBolag

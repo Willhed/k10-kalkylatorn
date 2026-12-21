@@ -1,7 +1,7 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
   import { UTDELNINGSAR, IBB_AR } from '../lib/constants.js';
-  import { clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { aterstall, clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
   import { beraknaK10, raknaDotterforetag, normaliseraPersonnummer, normaliseraOrgnr, skapaBlanketterSru, tillLatin1 } from '../lib/k10.js';
 
   // Steg 3 har egna fält för allt, eftersom K10 kräver de faktiska värdena medan panelen är
@@ -10,6 +10,7 @@
   let {
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
+    egenLon: panelLon = $bindable(),
     sparatUtrymme: panelSparat = $bindable(),
     omkostnadsbelopp: panelOmkostnad = $bindable(),
     ovrigaBolag: panelOvriga = $bindable(),
@@ -62,6 +63,7 @@
   let hamtat = $state(false);
   function hamtaFranPanelen() {
     lonesumma = totalLonesumma;
+    egenLon = panelLon;
     sparatUtrymme = panelSparat;
     omkostnadsbelopp = panelOmkostnad;
     ovrigaBolag = panelOvriga.map((b) => ({ ...b }));
@@ -72,6 +74,7 @@
   function visaHolding() {
     if (andelProcent >= 1) agarandel = andelProcent;
     totalLonesumma = lonesumma;
+    panelLon = egenLon;
     panelSparat = sparatUtrymme;
     panelOmkostnad = omkostnadsbelopp;
     panelOvriga = ovrigaBolag.map((b) => ({ ...b }));
@@ -102,6 +105,10 @@
         })
       : null
   );
+
+  // Lönefältet börjar på 0 kr, vilket nollar det lönebaserade utrymmet via 50×-taket
+  let lonebaseratUtanTak = $derived(k10?.rutor.find((r) => r.punkt === '4.12')?.belopp ?? 0);
+  let lonSaknas = $derived(egenLon === 0 && lonebaseratUtanTak > 0);
 
   // Ägarandel i procent med två decimaler, som panelen
   let andelProcent = $derived(k10 ? Math.round(k10.andel * 10_000) / 100 : null);
@@ -167,7 +174,7 @@
   <div class="hamta">
     <p>
       Har du redan fyllt i panelen med dina faktiska v&auml;rden? Knappen h&auml;mtar
-      l&ouml;nesumma ({formatSEK(totalLonesumma)}), sparat utrymme ({formatSEK(panelSparat)}),
+      l&ouml;nesumma ({formatSEK(totalLonesumma)}), din l&ouml;n ({formatSEK(panelLon)}), sparat utrymme ({formatSEK(panelSparat)}),
       omkostnadsbelopp ({formatSEK(panelOmkostnad)}) och
       {panelOvriga.length === 1 ? '1 övrigt bolag' : `${panelOvriga.length || 'inga'} övriga bolag`}.
       {#if hamtat}
@@ -279,11 +286,11 @@
               value={formatPercent(bolag.andel)}
               onfocus={handleFocus}
               onblur={(e) => {
-                const val = parseNumber(e.target.value);
+                const val = parseNumber(e.target.value, { decimaltal: true });
                 if (!isNaN(val)) {
                   ovrigaBolag[i].andel = clamp(roundTo(val, 2), 0.01, 100);
                   e.target.value = formatPercent(ovrigaBolag[i].andel);
-                }
+                } else aterstall(e);
               }}
               onkeydown={handleKeydown}
             />
@@ -318,7 +325,7 @@
         {/if}
       </div>
       <div class="field">
-        {@render rubrik('lon', 'Din och närståendes lön')}
+        {@render rubrik('lon', 'Din eller närståendes lön')}
         <input
           id="k10-lon"
           class="input-number"
@@ -338,9 +345,9 @@
               pensionsavs&auml;ttningar, arbetsgivaravgifter eller utdelning.
             </p>
             <p>
-              Ditt l&ouml;nebaserade utrymme f&aring;r vara h&ouml;gst 50 g&aring;nger summan av din och
-              dina <strong>n&auml;rst&aring;endes</strong> kontanta l&ouml;n fr&aring;n bolaget och dess
-              dotterf&ouml;retag, s&aring; r&auml;kna med l&ouml;n fr&aring;n dotterf&ouml;retagen h&auml;r. N&auml;rst&aring;ende &auml;r:
+              Ditt l&ouml;nebaserade utrymme f&aring;r vara h&ouml;gst 50 g&aring;nger den kontanta l&ouml;n som du
+              eller n&aring;gon <strong>n&auml;rst&aring;ende</strong> fick fr&aring;n bolaget och dess dotterf&ouml;retag.
+              Ange l&ouml;nen f&ouml;r den av er som fick mest, inte summan av allas l&ouml;ner. N&auml;rst&aring;ende &auml;r:
             </p>
             <ul>
               <li>make eller maka, och sambo som du har varit gift med eller har eller har haft barn med,</li>
@@ -350,6 +357,12 @@
               <li>d&ouml;dsbon d&auml;r du eller n&aring;gon av dessa &auml;r del&auml;gare.</li>
             </ul>
           </div>
+        {/if}
+        {#if lonSaknas}
+          <small class="error" role="status">
+            Med 0 kr i l&ouml;n blir det l&ouml;nebaserade utrymmet 0 kr. Fick du eller n&aring;gon
+            n&auml;rst&aring;ende l&ouml;n kan det bli upp till {formatSEK(lonebaseratUtanTak)}.
+          </small>
         {/if}
       </div>
       <div class="field ovriga">
@@ -419,11 +432,11 @@
                 value={formatPercent(d.andel)}
                 onfocus={handleFocus}
                 onblur={(e) => {
-                  const val = parseNumber(e.target.value);
+                  const val = parseNumber(e.target.value, { decimaltal: true });
                   if (!isNaN(val)) {
                     dotterforetag[i].andel = clamp(roundTo(val, 2), 0.01, 100);
                     e.target.value = formatPercent(dotterforetag[i].andel);
-                  }
+                  } else aterstall(e);
                 }}
                 onkeydown={handleKeydown}
               />
@@ -541,8 +554,8 @@
       </table>
     </div>
 
-    {#if k10.lonebaseratBegransat}
-      <p class="note">Det l&ouml;nebaserade utrymmet i p. 1.2 &auml;r begr&auml;nsat till 50 &times; din och n&auml;rst&aring;endes l&ouml;n.</p>
+    {#if k10.lonebaseratBegransat && egenLon > 0}
+      <p class="note">Det l&ouml;nebaserade utrymmet i p. 1.2 &auml;r begr&auml;nsat till 50 &times; din eller n&auml;rst&aring;endes l&ouml;n.</p>
     {/if}
 
     <dl class="summary">

@@ -7,6 +7,7 @@
     breakEven,
     direktResult,
     holdingResult,
+    sparatUtrymme,
     shareUrl,
     planeradUtdelningAktiv = $bindable(),
     planeradUtdelning = $bindable(),
@@ -19,22 +20,26 @@
       : `vid ${formatSEK(breakEven.uttag)} i utdelning (hela holdingbolagets gränsbelopp)`
   );
 
+  // Sparat utrymme skjuter upp skattevinsten; då visas första året och vad som gäller sedan
+  let ar1 = $derived(breakEven.forstaAret);
+  let sparatPaverkar = $derived(ar1.besparing < breakEven.besparing);
+
   let mejl = $derived(
     mailtoLink(
       'Hjälp med holdingbolag',
-      `Hej!\n\nEnligt K10-kalkylatorn skulle ett holdingbolag ge mig ca ${formatSEK(breakEven.netto)} netto per år ${uttagText}. Jag vill gärna ha hjälp att sätta upp det.\n\nMitt scenario: ${shareUrl}\n\n`
+      `Hej!\n\nEnligt K10-kalkylatorn skulle ett holdingbolag ge mig ca ${formatSEK(ar1.netto)} netto ${sparatPaverkar ? 'första året' : 'per år'} ${uttagText}. Jag vill gärna ha hjälp att sätta upp det.\n\nMitt scenario: ${shareUrl}\n\n`
     )
   );
 </script>
 
-<div class="card breakeven-card" id="holdingbolag" class:lonsamt={breakEven.lonsamt}>
+<div class="card breakeven-card" id="holdingbolag" class:lonsamt={ar1.lonsamt}>
   <h2>L&ouml;nar sig holdingbolaget?</h2>
 
   <div class="hero">
-    <span class="hero-amount" class:positive={breakEven.lonsamt} class:negative={!breakEven.lonsamt}>
-      {breakEven.netto >= 0 ? '+' : '−'}{formatSEK(Math.abs(breakEven.netto))}
+    <span class="hero-amount" class:positive={ar1.lonsamt} class:negative={!ar1.lonsamt}>
+      {ar1.netto >= 0 ? '+' : '−'}{formatSEK(Math.abs(ar1.netto))}
     </span>
-    <span class="hero-label">netto per &aring;r {uttagText}</span>
+    <span class="hero-label">netto {sparatPaverkar ? 'första året' : 'per år'} {uttagText}</span>
   </div>
 
   <div class="plan">
@@ -74,14 +79,21 @@
   </div>
 
   <p class="verdict">
-    {#if breakEven.lonsamt && breakEven.planerad}
+    {#if sparatPaverkar && breakEven.lonsamt && !ar1.lonsamt}
+      {breakEven.arMedSparat > 1 ? `Inte de närmaste ${breakEven.arMedSparat} åren.` : 'Inte det närmaste året.'}
+      Ditt sparade utrymme t&auml;cker utdelningen &auml;nd&aring;. N&auml;r det &auml;r f&ouml;rbrukat ger holdingbolaget
+      +{formatSEK(breakEven.netto)} netto per &aring;r.
+    {:else if sparatPaverkar && breakEven.lonsamt}
+      Ja, men det sparade utrymmet minskar vinsten f&ouml;rsta &aring;ret. D&auml;refter ger holdingbolaget
+      +{formatSEK(breakEven.netto)} netto per &aring;r.
+    {:else if breakEven.lonsamt && breakEven.planerad}
       Ja. Holdingbolaget l&ouml;nar sig vid utdelning &ouml;ver {formatSEK(breakEven.breakEvenUttag)} per &aring;r,
       och du planerar att dela ut {formatSEK(breakEven.uttag)}.
     {:else if breakEven.lonsamt}
       Ja, om du delar ut mer &auml;n {formatSEK(breakEven.breakEvenUttag)} per &aring;r.
     {:else if breakEven.breakEvenUttag !== null}
       Inte med {formatSEK(breakEven.uttag)} i utdelning per &aring;r. Holdingbolaget l&ouml;nar sig f&ouml;rst
-      vid utdelning &ouml;ver {formatSEK(breakEven.breakEvenUttag)}.
+      vid utdelning &ouml;ver {formatSEK(breakEven.breakEvenUttag)}{sparatUtrymme > 0 ? ', och först när ditt sparade utrymme är förbrukat' : ''}.
     {:else}
       Nej, inte p&aring; grund av utdelningsutrymmet.
     {/if}
@@ -90,7 +102,7 @@
   <dl class="ledger">
     <div class="row">
       <dt>Skattebesparing</dt>
-      <dd class="positive">+{formatSEK(breakEven.besparing)}</dd>
+      <dd class="positive">+{formatSEK(ar1.besparing)}</dd>
     </div>
     <div class="row">
       <dt>Holdingbolagets kostnad</dt>
@@ -98,7 +110,7 @@
     </div>
   </dl>
 
-  {#if breakEven.lonsamt && breakEven.startKostnad > 0}
+  {#if ar1.lonsamt && !sparatPaverkar && breakEven.startKostnad > 0}
     <p class="payback">
       Uppstartskostnaden p&aring; {formatSEK(breakEven.startKostnad)} &auml;r intj&auml;nad efter
       ca <strong>{breakEven.aterbetalningManader} {breakEven.aterbetalningManader === 1 ? 'månad' : 'månader'}</strong>.
@@ -109,6 +121,10 @@
     {#if !holdingGerMer}
       Direkt &auml;gande ger lika mycket eller mer utdelningsutrymme i din situation,
       s&aring; holdingbolaget ger ingen skattevinst h&auml;r.
+    {:else if sparatPaverkar}
+      Vid direkt &auml;gande r&auml;cker &aring;rets gr&auml;nsbelopp p&aring; {formatSEK(direktResult.gransbelopp)} och det
+      sparade utrymmet p&aring; {formatSEK(sparatUtrymme)} till {ar1.lagbeskattatExtra > 0 ? 'en del av' : 'hela'}
+      utdelningen, som d&aring; redan beskattas med 20&nbsp;%.
     {:else if breakEven.lagbeskattatExtra === 0}
       Hela utdelningen ryms redan i direkt&auml;gandets gr&auml;nsbelopp p&aring;
       {formatSEK(direktResult.gransbelopp)}, s&aring; holdingbolaget s&auml;nker inte skatten.
@@ -118,7 +134,7 @@
     {/if}
   </p>
 
-  {#if breakEven.lonsamt}
+  {#if ar1.lonsamt}
     <div class="cta">
       <p class="cta-text">Vill du ha hj&auml;lp att s&auml;tta upp holdingbolaget?</p>
       <a href={mejl} class="btn btn-primary" data-umami-event="Mejl – break-even">Skicka mejl</a>

@@ -4,6 +4,7 @@
 export const DEFAULTS = {
   agarandel: 25,
   totalLonesumma: 2_000_000,
+  egenLon: 600_000,
   omkostnadsbeloppDirekt: 100_000,
   sparatUtrymme: 0,
   omkostnadsbeloppHolding: 100_000,
@@ -19,6 +20,7 @@ export const DEFAULTS = {
 const NUMBERS = {
   agarandel: ['a', 1, 100],
   totalLonesumma: ['l', 0, Infinity],
+  egenLon: ['el', 0, Infinity],
   omkostnadsbeloppDirekt: ['od', 0, Infinity],
   sparatUtrymme: ['s', 0, Infinity],
   omkostnadsbeloppHolding: ['oh', 0, Infinity],

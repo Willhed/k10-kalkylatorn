@@ -70,7 +70,7 @@
         </div>
         <div class="change-item">
           <span class="change-label">L&ouml;nekravet avskaffas</span>
-          <p>Tidigare kr&auml;vdes att du eller n&auml;rst&aring;ende tog ut l&ouml;n p&aring; minst 6 × IBB plus 5&nbsp;% av l&ouml;nesumman (dock h&ouml;gst 9,6 × IBB) f&ouml;r att f&aring; n&aring;got l&ouml;nebaserat utrymme. Kravet tas bort. I st&auml;llet dras ett nytt <strong>l&ouml;neavdrag p&aring; 8 × IBB</strong> fr&aring;n din andel av l&ouml;nesumman. Taket p&aring; 50 g&aring;nger din och n&auml;rst&aring;endes kontanta l&ouml;n finns kvar.</p>
+          <p>Tidigare kr&auml;vdes att du eller n&auml;rst&aring;ende tog ut l&ouml;n p&aring; minst 6 × IBB plus 5&nbsp;% av l&ouml;nesumman (dock h&ouml;gst 9,6 × IBB) f&ouml;r att f&aring; n&aring;got l&ouml;nebaserat utrymme. Kravet tas bort. I st&auml;llet dras ett nytt <strong>l&ouml;neavdrag p&aring; 8 × IBB</strong> fr&aring;n din andel av l&ouml;nesumman. Taket p&aring; 50 g&aring;nger din eller n&aring;gon n&auml;rst&aring;endes kontanta l&ouml;n finns kvar.</p>
         </div>
         <div class="change-item">
           <span class="change-label">Sparat utdelningsutrymme</span>
@@ -125,7 +125,7 @@
           <p>
             Din andel av bolagets kontanta l&ouml;ner 2025, minus 644&nbsp;800&nbsp;kr
             (8&nbsp;&times;&nbsp;IBB), g&aring;nger 50&nbsp;%. Det f&aring;r vara h&ouml;gst 50 g&aring;nger
-            din och n&auml;rst&aring;endes kontanta l&ouml;n fr&aring;n bolaget 2025.
+            din eller n&aring;gon n&auml;rst&aring;endes kontanta l&ouml;n fr&aring;n bolaget 2025.
           </p>
         </div>
       </div>

@@ -27,7 +27,8 @@ const kronor = (x) => Math.floor(Math.round(x * 100) / 100);
  * @param {number} u.lonesumma - Kontant ersättning till arbetstagare i företaget föregående år
  * @param {object[]} [u.dotterforetag] - { orgnr, loner, andel }: dotterföretagets kontanta
  *   ersättning under den tid det ägdes föregående år och moderföretagets andel i procent
- * @param {number} u.egenLon - Din (och närståendes) kontanta ersättning från företaget föregående år
+ * @param {number} u.egenLon - Din eller någon närståendes kontanta ersättning från
+ *   företaget och dess dotterföretag föregående år; den högsta, inte summan (57 kap. 16 § IL)
  * @param {number} u.omkostnadsbelopp - Omkostnadsbelopp för dina aktier
  * @param {number} u.sparatUtrymme - Sparat utdelningsutrymme från föregående års K10
  * @param {number} u.utdelning - Utdelning du fått under inkomståret
