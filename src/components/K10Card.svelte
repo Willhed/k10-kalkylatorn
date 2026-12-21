@@ -1,13 +1,16 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
-  import { UTDELNINGSAR, IBB_AR } from '../lib/constants.js';
+  import { DEKLARATIONSAR } from '../lib/constants.js';
   import { aterstall, clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
   import { beraknaK10, raknaDotterforetag, normaliseraPersonnummer, normaliseraOrgnr, skapaBlanketterSru, tillLatin1 } from '../lib/k10.js';
 
   // Steg 3 har egna fält för allt, eftersom K10 kräver de faktiska värdena medan panelen är
   // till för att pröva scenarier. Panelens värden kan hämtas med en knapp. Personuppgifterna
   // här sparas inte i den delbara länken och lämnar aldrig webbläsaren.
+  const LONEAR = DEKLARATIONSAR - 1;
+
   let {
+    panelAr = $bindable(),
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
     egenLon: panelLon = $bindable(),
@@ -60,11 +63,15 @@
 
   // För över panelens värden när användaren har fyllt i sina faktiska siffror där.
   // Ägarandelen kan inte föras över: K10 kräver antalet aktier.
+  let sammaAr = $derived(panelAr === DEKLARATIONSAR);
   let hamtat = $state(false);
   function hamtaFranPanelen() {
-    lonesumma = totalLonesumma;
-    egenLon = panelLon;
-    sparatUtrymme = panelSparat;
+    // Löner och sparat utrymme hör till ett visst år och följer bara med när åren är samma
+    if (sammaAr) {
+      lonesumma = totalLonesumma;
+      egenLon = panelLon;
+      sparatUtrymme = panelSparat;
+    }
     omkostnadsbelopp = panelOmkostnad;
     ovrigaBolag = panelOvriga.map((b) => ({ ...b }));
     hamtat = true;
@@ -73,6 +80,7 @@
   // Åt andra hållet: för över K10:ans faktiska värden till panelen och visa holdingjämförelsen
   function visaHolding() {
     if (andelProcent >= 1) agarandel = andelProcent;
+    panelAr = DEKLARATIONSAR;
     totalLonesumma = lonesumma;
     panelLon = egenLon;
     panelSparat = sparatUtrymme;
@@ -133,9 +141,9 @@
 </script>
 
 <section class="step-three" id="k10">
-  <h2><span class="step">Steg 3</span> Skapa din K10 f&ouml;r inkomst&aring;r {UTDELNINGSAR}</h2>
+  <h2><span class="step">Steg 3</span> Skapa din K10 f&ouml;r inkomst&aring;r {DEKLARATIONSAR}</h2>
   <p class="step-intro">
-    Fyll i det som g&auml;llde 1 januari {UTDELNINGSAR} och under {IBB_AR}, s&aring; f&aring;r du
+    Fyll i det som g&auml;llde 1 januari {DEKLARATIONSAR} och under {LONEAR}, s&aring; f&aring;r du
     K10:ans rutor och en fil att importera i Skatteverkets e-tj&auml;nst. G&auml;ller direkt
     &auml;gande.
   </p>
@@ -146,8 +154,8 @@
     <p>Verktyget t&auml;cker bara det enkla fallet. Det st&auml;mmer f&ouml;r dig om:</p>
     <ul>
       <li>bolaget och alla dess dotterf&ouml;retag &auml;r svenska,</li>
-      <li>du &auml;gde aktierna hela {IBB_AR} och vid ing&aring;ngen av {UTDELNINGSAR},</li>
-      <li>du inte s&aring;lt eller gett bort aktier under {UTDELNINGSAR},</li>
+      <li>du &auml;gde aktierna hela {LONEAR} och vid ing&aring;ngen av {DEKLARATIONSAR},</li>
+      <li>du inte s&aring;lt eller gett bort aktier under {DEKLARATIONSAR},</li>
       <li>ingen make, maka eller sambo &auml;ger aktier i bolaget (sambo r&auml;knas om ni har varit gifta eller har eller har haft barn tillsammans).</li>
     </ul>
     <label class="checkbox-row">
@@ -174,9 +182,15 @@
   <div class="hamta">
     <p>
       Har du redan fyllt i panelen med dina faktiska v&auml;rden? Knappen h&auml;mtar
-      l&ouml;nesumma ({formatSEK(totalLonesumma)}), din l&ouml;n ({formatSEK(panelLon)}), sparat utrymme ({formatSEK(panelSparat)}),
+      {#if sammaAr}
+        l&ouml;nesumma ({formatSEK(totalLonesumma)}), din l&ouml;n ({formatSEK(panelLon)}), sparat utrymme ({formatSEK(panelSparat)}),
+      {/if}
       omkostnadsbelopp ({formatSEK(panelOmkostnad)}) och
       {panelOvriga.length === 1 ? '1 övrigt bolag' : `${panelOvriga.length || 'inga'} övriga bolag`}.
+      {#if !sammaAr}
+        L&ouml;ner och sparat utrymme fyller du i sj&auml;lv, eftersom panelen r&auml;knar p&aring; {panelAr}
+        och K10:an g&auml;ller {DEKLARATIONSAR}.
+      {/if}
       {#if hamtat}
         <strong>H&auml;mtat.</strong> Kontrollera f&auml;lten nedan.
       {/if}
@@ -186,7 +200,7 @@
 
   <div class="fields">
     <fieldset class="grupp">
-      <legend>Den 1 januari {UTDELNINGSAR}</legend>
+      <legend>Den 1 januari {DEKLARATIONSAR}</legend>
       <div class="grupp-falt">
       <div class="field">
         {@render rubrik('agda', 'Aktier du ägde')}
@@ -302,7 +316,7 @@
       </div>
     </fieldset>
     <fieldset class="grupp">
-      <legend>Under {IBB_AR}</legend>
+      <legend>Under {LONEAR}</legend>
       <div class="grupp-falt">
       <div class="field">
         {@render rubrik('lonesumma', 'Bolagets kontanta löner')}
@@ -318,7 +332,7 @@
         />
         {#if hjalp.lonesumma}
           <p id="k10-lonesumma-hjalp" class="help">
-            Alla anst&auml;lldas utbetalda bruttol&ouml;ner under {IBB_AR}, inklusive din egen. F&ouml;rm&aring;ner,
+            Alla anst&auml;lldas utbetalda bruttol&ouml;ner under {LONEAR}, inklusive din egen. F&ouml;rm&aring;ner,
             kostnadsers&auml;ttningar och l&ouml;n som t&auml;cks av statliga l&ouml;nebidrag r&auml;knas inte.
             Det h&auml;r &auml;r det faktiska beloppet, inte det du provar med i panelen.
           </p>
@@ -339,7 +353,7 @@
         {#if hjalp.lon}
           <div id="k10-lon-hjalp" class="help">
             <p>
-              <strong>Kontant l&ouml;n</strong> &auml;r utbetald bruttol&ouml;n under {IBB_AR}, allts&aring;
+              <strong>Kontant l&ouml;n</strong> &auml;r utbetald bruttol&ouml;n under {LONEAR}, allts&aring;
               f&ouml;re skatt, inklusive bonus och semesterers&auml;ttning. F&ouml;rm&aring;ner som bil
               eller friskv&aring;rd r&auml;knas inte, och inte heller kostnadsers&auml;ttningar,
               pensionsavs&auml;ttningar, arbetsgivaravgifter eller utdelning.
@@ -386,7 +400,7 @@
             </p>
             <p>
               Ange de kontanta l&ouml;nerna i dotterf&ouml;retaget under den tid ditt bolag &auml;gde det
-              {IBB_AR}, och ditt bolags andel. Kalkylatorn r&auml;knar med l&ouml;nerna g&aring;nger
+              {LONEAR}, och ditt bolags andel. Kalkylatorn r&auml;knar med l&ouml;nerna g&aring;nger
               andelen. Ett handelsbolag eller kommanditbolag r&auml;knas bara om det &auml;gs till
               100&nbsp;%; organisationsnummer som b&ouml;rjar p&aring; 9 behandlas som s&aring;dana.
             </p>
@@ -412,7 +426,7 @@
               />
             </label>
             <label class="dotter-cell">
-              <span>Kontanta l&ouml;ner {IBB_AR}</span>
+              <span>Kontanta l&ouml;ner {LONEAR}</span>
               <input
                 class="input-number"
                 type="text"
@@ -445,7 +459,7 @@
           </div>
           <label class="checkbox-row dotter-uttag">
             <input type="checkbox" bind:checked={dotterforetag[i].loneuttag} />
-            <span>Du eller n&auml;rst&aring;ende fick l&ouml;n h&auml;rifr&aring;n {IBB_AR}</span>
+            <span>Du eller n&auml;rst&aring;ende fick l&ouml;n h&auml;rifr&aring;n {LONEAR}</span>
           </label>
           {#if d.orgnr && !dotterNr[i]}
             <small class="error">Kontrollera organisationsnumret.</small>
@@ -479,7 +493,7 @@
       <legend>Utdelning och sparat utrymme</legend>
       <div class="grupp-falt">
       <div class="field">
-        {@render rubrik('utdelning', `Utdelning du fått under ${UTDELNINGSAR}`)}
+        {@render rubrik('utdelning', `Utdelning du fått under ${DEKLARATIONSAR}`)}
         <input
           id="k10-utdelning"
           class="input-number"
@@ -492,7 +506,7 @@
         />
         {#if hjalp.utdelning}
           <p id="k10-utdelning-hjalp" class="help">
-            Utdelning f&ouml;re skatt som du kunde f&ouml;rfoga &ouml;ver under {UTDELNINGSAR}, det vill
+            Utdelning f&ouml;re skatt som du kunde f&ouml;rfoga &ouml;ver under {DEKLARATIONSAR}, det vill
             s&auml;ga som betalades ut eller fanns tillg&auml;nglig f&ouml;r dig. Oftast den som beslutades
             p&aring; &aring;rsst&auml;mman. Har du inte f&aring;tt n&aring;gon, l&aring;t den vara 0 kr;
             d&aring; sparas hela gr&auml;nsbeloppet till n&auml;sta &aring;r.
@@ -500,7 +514,7 @@
         {/if}
       </div>
       <div class="field">
-        {@render rubrik('sparat', `Sparat utrymme från K10 för ${IBB_AR}`)}
+        {@render rubrik('sparat', `Sparat utrymme från K10 för ${LONEAR}`)}
         <input
           id="k10-sparat"
           class="input-number"
@@ -513,9 +527,9 @@
         />
         {#if hjalp.sparat}
           <p id="k10-sparat-hjalp" class="help">
-            St&aring;r p&aring; din K10 f&ouml;r {IBB_AR} som <em>Sparat utdelningsutrymme till n&auml;sta &aring;r</em>:
+            St&aring;r p&aring; din K10 f&ouml;r {LONEAR} som <em>Sparat utdelningsutrymme till n&auml;sta &aring;r</em>:
             p. 1.11 om du anv&auml;nde f&ouml;renklingsregeln, p. 2.12 om du anv&auml;nde huvudregeln.
-            Fick du ingen utdelning {IBB_AR} sparas hela gr&auml;nsbeloppet, p. 1.5 respektive p. 2.6.
+            Fick du ingen utdelning {LONEAR} sparas hela gr&auml;nsbeloppet, p. 1.5 respektive p. 2.6.
             Har du inget sparat utrymme, l&aring;t den vara 0 kr.
           </p>
         {/if}
@@ -571,7 +585,7 @@
       <button type="button" class="hamta-btn" onclick={visaHolding} data-umami-event="K10 till holding">
         Se om ett holdingbolag l&ouml;nar sig med dina siffror
       </button>
-      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till panelen och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2.</small>
+      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till panelen och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2 f&ouml;r utdelning {DEKLARATIONSAR}.</small>
     </div>
 
     <h3 class="ladda-ner-rubrik">Ladda ner din K10</h3>
@@ -621,7 +635,7 @@
     {/if}
 
     <p class="howto">
-      Importera filen i e-tj&auml;nsten Inkomstdeklaration 1 n&auml;r den &ouml;ppnar v&aring;ren {UTDELNINGSAR + 1}:
+      Importera filen i e-tj&auml;nsten Inkomstdeklaration 1 n&auml;r den &ouml;ppnar v&aring;ren {DEKLARATIONSAR + 1}:
       fliken <em>Bilagor</em>, <em>Importera</em> vid K10. Kontrollera alltid uppgifterna i e-tj&auml;nsten
       innan du skriver under &ndash; du ansvarar sj&auml;lv f&ouml;r din deklaration. Filen skapas i din
       webbl&auml;sare; personnumret skickas ingenstans och sparas inte i l&auml;nken.

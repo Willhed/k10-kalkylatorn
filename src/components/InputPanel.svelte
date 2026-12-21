@@ -1,10 +1,12 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
   import { aterstall, clamp, parseNumber, roundTo, handleFocus, handleKeydown } from '../lib/numberInput.js';
-  import { IBB_AR } from '../lib/constants.js';
+  import { UTDELNINGSAR_VAL } from '../lib/constants.js';
   import NumberField from './NumberField.svelte';
 
   let {
+    ar = $bindable(),
+    varden,
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
     egenLon = $bindable(),
@@ -47,6 +49,16 @@
     <p class="input-help">Kunde inte kopiera. Kopiera l&auml;nken fr&aring;n adressf&auml;ltet i st&auml;llet.</p>
   {/if}
 
+  <fieldset class="ar-val">
+    <legend>Utdelning under</legend>
+    {#each UTDELNINGSAR_VAL as val}
+      <label>
+        <input type="radio" name="utdelningsar" value={val} bind:group={ar} />
+        <span>{val}</span>
+      </label>
+    {/each}
+  </fieldset>
+
   <h3 class="section-label">1 &middot; Ditt bolag</h3>
 
   <NumberField
@@ -68,16 +80,16 @@
     bind:value={totalLonesumma}
     sliderMax={15_000_000}
     step={50_000}
-    help="Alla anställdas utbetalda bruttolöner under föregående år, inklusive dina egna. Förmåner och lön som täcks av statliga lönebidrag räknas inte."
+    help="Alla anställdas utbetalda bruttolöner under {varden.loneAr}, inklusive dina egna. Förmåner och lön som täcks av statliga lönebidrag räknas inte."
   />
 
   <NumberField
     id="egen-lon"
-    label="Din lön {IBB_AR}"
+    label="Din lön {varden.loneAr}"
     bind:value={egenLon}
     sliderMax={1_500_000}
     step={10_000}
-    help="Kontant bruttolön från bolaget under {IBB_AR}, inklusive lön från dotterföretag. Fick en närstående, t.ex. make eller förälder, högre lön från bolaget anger du den i stället. Det lönebaserade utrymmet får vara högst 50 gånger beloppet."
+    help="Kontant bruttolön från bolaget under {varden.loneAr}, inklusive lön från dotterföretag. Fick en närstående, t.ex. make eller förälder, högre lön från bolaget anger du den i stället. Det lönebaserade utrymmet får vara högst 50 gånger beloppet."
   />
 
   <NumberField
@@ -95,7 +107,7 @@
     bind:value={sparatUtrymme}
     sliderMax={3_000_000}
     step={10_000}
-    help="Outnyttjat utdelningsutrymme från tidigare år. Finns på förra årets K10."
+    help="Outnyttjat utdelningsutrymme från tidigare år. Finns på din K10 för {varden.loneAr}, som sparat utdelningsutrymme till nästa år."
   />
 
   <div class="input-group ovriga-group">
@@ -215,6 +227,54 @@
     border-top: 1px solid var(--color-border);
     padding-top: var(--spacing-md);
     margin-bottom: var(--spacing-md);
+  }
+
+  .ar-val {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    border: none;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .ar-val legend {
+    float: left;
+    margin-right: auto;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .ar-val label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .ar-val input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ar-val span {
+    display: block;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 4px 12px;
+  }
+
+  .ar-val input:checked + span {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+  }
+
+  .ar-val input:focus-visible + span {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   .section-help {

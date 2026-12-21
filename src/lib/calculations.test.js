@@ -1,21 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { beraknaGransbelopp, beraknaBreakEven } from './calculations.js';
-import { RANTA_PROCENT } from './constants.js';
 
-// IBB anges explicit så att förväntade värden inte ändras när konstanterna
-// byts till nästa år. 80 600 kr = IBB 2025, som gäller utdelning 2026.
-const IBB = 80_600;
+// Årsvärden anges explicit så att förväntade värden inte ändras när konstanterna
+// byts till nästa år. IBB 2025 och 11,55 % gäller utdelning 2026.
+const AR = { ibb: 80_600, rantaProcent: 0.1155 };
 
 describe('beraknaGransbelopp – grundbelopp', () => {
   it('ger ägarandel × 4 × IBB för ett enda bolag', () => {
-    expect(beraknaGransbelopp(1, 0, 0, 0, IBB).grundbelopp).toBe(322_400);
-    expect(beraknaGransbelopp(0.25, 0, 0, 0, IBB).grundbelopp).toBe(80_600);
+    expect(beraknaGransbelopp(1, 0, 0, 0, AR).grundbelopp).toBe(322_400);
+    expect(beraknaGransbelopp(0.25, 0, 0, 0, AR).grundbelopp).toBe(80_600);
   });
 
   it('proportionerar när flera bolag tillsammans överstiger 4 × IBB (Skatteverkets exempel)', () => {
     // 60 % i X och 100 % i Y: X får 60/160 och Y 100/160 av 4 × IBB
-    const x = beraknaGransbelopp(0.6, 0, 0, 0, IBB, [1]);
-    const y = beraknaGransbelopp(1, 0, 0, 0, IBB, [0.6]);
+    const x = beraknaGransbelopp(0.6, 0, 0, 0, AR, [1]);
+    const y = beraknaGransbelopp(1, 0, 0, 0, AR, [0.6]);
     expect(x.grundbeloppProportioneras).toBe(true);
     expect(x.grundbelopp).toBeCloseTo(120_900, 6);
     expect(y.grundbelopp).toBeCloseTo(201_500, 6);
@@ -23,7 +22,7 @@ describe('beraknaGransbelopp – grundbelopp', () => {
   });
 
   it('proportionerar inte när summan ryms inom 4 × IBB', () => {
-    const r = beraknaGransbelopp(0.3, 0, 0, 0, IBB, [0.5]);
+    const r = beraknaGransbelopp(0.3, 0, 0, 0, AR, [0.5]);
     expect(r.grundbeloppProportioneras).toBe(false);
     expect(r.grundbelopp).toBeCloseTo(0.3 * 322_400, 6);
   });
@@ -32,13 +31,13 @@ describe('beraknaGransbelopp – grundbelopp', () => {
 describe('beraknaGransbelopp – lönebaserat utrymme', () => {
   it('drar löneavdraget på 8 × IBB från ägarens andel av lönesumman', () => {
     // 25 % av 2 Mkr = 500 000 kr, under avdraget 644 800 kr
-    expect(beraknaGransbelopp(0.25, 2_000_000, 1e9, 0, IBB).lonebaseratUtrymme).toBe(0);
+    expect(beraknaGransbelopp(0.25, 2_000_000, 1e9, 0, AR).lonebaseratUtrymme).toBe(0);
     // 60 % av 5 Mkr = 3 Mkr; (3 000 000 − 644 800) × 50 %
-    expect(beraknaGransbelopp(0.6, 5_000_000, 1e9, 0, IBB).lonebaseratUtrymme).toBeCloseTo(1_177_600, 6);
+    expect(beraknaGransbelopp(0.6, 5_000_000, 1e9, 0, AR).lonebaseratUtrymme).toBeCloseTo(1_177_600, 6);
   });
 
   it('begränsas till 50 × ägarens lön', () => {
-    const r = beraknaGransbelopp(1, 5_000_000, 10_000, 0, IBB);
+    const r = beraknaGransbelopp(1, 5_000_000, 10_000, 0, AR);
     expect(r.capApplied).toBe(true);
     expect(r.lonebaseratUtrymme).toBe(500_000);
   });
@@ -46,13 +45,13 @@ describe('beraknaGransbelopp – lönebaserat utrymme', () => {
 
 describe('beraknaGransbelopp – ränta på omkostnadsbelopp', () => {
   it('räknar bara på den del som överstiger 100 000 kr', () => {
-    expect(beraknaGransbelopp(1, 0, 0, 100_000, IBB).rantaUtrymme).toBe(0);
-    expect(beraknaGransbelopp(1, 0, 0, 50_000, IBB).rantaUtrymme).toBe(0);
-    expect(beraknaGransbelopp(1, 0, 0, 1_100_000, IBB).rantaUtrymme).toBeCloseTo(1_000_000 * RANTA_PROCENT, 6);
+    expect(beraknaGransbelopp(1, 0, 0, 100_000, AR).rantaUtrymme).toBe(0);
+    expect(beraknaGransbelopp(1, 0, 0, 50_000, AR).rantaUtrymme).toBe(0);
+    expect(beraknaGransbelopp(1, 0, 0, 1_100_000, AR).rantaUtrymme).toBeCloseTo(1_000_000 * AR.rantaProcent, 6);
   });
 
   it('summerar grundbelopp, lönebaserat utrymme och ränta', () => {
-    const r = beraknaGransbelopp(0.6, 5_000_000, 1e9, 1_100_000, IBB);
+    const r = beraknaGransbelopp(0.6, 5_000_000, 1e9, 1_100_000, AR);
     expect(r.gransbelopp).toBeCloseTo(r.grundbelopp + r.lonebaseratUtrymme + r.rantaUtrymme, 6);
   });
 });

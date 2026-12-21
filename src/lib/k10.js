@@ -1,12 +1,12 @@
 import {
-  IBB,
   GRUNDBELOPP_FACTOR,
   LONEAVDRAG_FACTOR,
   LONEBASERAT_PERCENTAGE,
   LONEBASERAT_CAP_FACTOR,
-  RANTA_PROCENT,
   OMKOSTNAD_TRÖSKEL,
   K10_BLANKETT,
+  DEKLARATIONSAR,
+  arsvarden,
 } from './constants.js';
 
 // K10 för det enkla fallet: ett svenskt bolag, aktierna ägda hela föregående år
@@ -33,11 +33,15 @@ const kronor = (x) => Math.floor(Math.round(x * 100) / 100);
  * @param {number} u.sparatUtrymme - Sparat utdelningsutrymme från föregående års K10
  * @param {number} u.utdelning - Utdelning du fått under inkomståret
  * @param {number[]} u.ovrigaAgarandelar - Ägarandelar 0-1 i övriga fåmansbolag
- * @param {object} v - Årsvärden; standard är det aktiva utdelningsårets
+ * @param {object} v - Årsvärden; standard är deklarationsårets
  * @returns {object} Rutor i blankettens ordning samt summor att föra till Inkomstdeklaration 1
  */
 export function beraknaK10(u, v = {}) {
-  const { ibb = IBB, rantaProcent = RANTA_PROCENT, takTjanst = K10_BLANKETT.takTjanstUtdelning } = v;
+  const { ibb, rantaProcent, takTjanst } = {
+    ...arsvarden(DEKLARATIONSAR),
+    takTjanst: K10_BLANKETT.takTjanstUtdelning,
+    ...v,
+  };
   const andel = u.aktierAgda / u.aktierTotalt;
   const ovriga = u.ovrigaAgarandelar ?? [];
 

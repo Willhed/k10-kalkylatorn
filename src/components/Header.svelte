@@ -1,13 +1,16 @@
 <script>
   import { mailtoLink } from '../lib/contact.js';
-  import { IBB, UTDELNINGSAR } from '../lib/constants.js';
+  import { DEKLARATIONSAR } from '../lib/constants.js';
   import { formatSEK } from '../lib/formatters.js';
+
+  let { varden } = $props();
 </script>
 
 <header class="header">
   <h1>K10-kalkylatorn</h1>
   <p class="subtitle">R&auml;kna ut ditt utdelningsutrymme enligt nya 3:12-reglerna &mdash; och se om ett holdingbolag l&ouml;nar sig</p>
-  <span class="badge">G&auml;ller utdelning {UTDELNINGSAR} &middot; IBB {formatSEK(IBB)}</span>
+  <span class="badge">Utdelning {varden.ar} &middot; IBB {formatSEK(varden.ibb)}</span>
+  <a class="badge" href="#k10">K10 f&ouml;r inkomst&aring;r {DEKLARATIONSAR}</a>
   <div class="cta-row">
     <span class="cta-label">Vill du ha personlig r&aring;dgivning?</span>
     <a href={mailtoLink()} class="btn btn-primary" data-umami-event="Mejl – header">Skicka mejl</a>

@@ -1,8 +1,8 @@
 <script>
   import { formatSEK } from '../lib/formatters.js';
-  import { UTDELNINGSAR, IBB_AR, KAPITALSKATT } from '../lib/constants.js';
+  import { KAPITALSKATT } from '../lib/constants.js';
 
-  let { direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt } = $props();
+  let { varden, direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt } = $props();
 </script>
 
 <div class="card utrymme-card" id="utdelningsutrymme">
@@ -11,7 +11,7 @@
   <div class="hero">
     <span class="hero-amount">{formatSEK(totalt)}</span>
     <span class="hero-label">
-      kan tas ut som utdelning till 20&nbsp;% skatt {UTDELNINGSAR}, vid direkt &auml;gande
+      kan tas ut som utdelning till 20&nbsp;% skatt {varden.ar}, vid direkt &auml;gande
     </span>
   </div>
 
@@ -37,7 +37,7 @@
         <dd class="row-note">
           Begr&auml;nsat till 50 g&aring;nger l&ouml;nen p&aring; {formatSEK(egenLon)}. F&ouml;r hela utrymmet p&aring;
           {formatSEK(direktResult.lonebaseratRaw)} hade du eller n&aring;gon n&auml;rst&aring;ende beh&ouml;vt minst
-          {formatSEK(lonForFulltUtrymme)} i kontant l&ouml;n fr&aring;n bolaget {IBB_AR}.
+          {formatSEK(lonForFulltUtrymme)} i kontant l&ouml;n fr&aring;n bolaget {varden.loneAr}.
         </dd>
       {/if}
     </div>

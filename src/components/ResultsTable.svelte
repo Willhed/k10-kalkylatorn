@@ -1,8 +1,7 @@
 <script>
   import { formatSEK, formatPercent, formatPercentDecimal } from '../lib/formatters.js';
-  import { IBB, RANTA_PROCENT } from '../lib/constants.js';
 
-  let { direktResult, holdingResult } = $props();
+  let { varden, direktResult, holdingResult } = $props();
 
   let direktWins = $derived(direktResult.gransbelopp > holdingResult.gransbelopp);
   let diff = $derived(Math.abs(holdingResult.gransbelopp - direktResult.gransbelopp));
@@ -64,7 +63,7 @@
         <tr>
           <td>
             L&ouml;neavdrag
-            <span class="formula">8 &times; IBB = {formatSEK(8 * IBB)}</span>
+            <span class="formula">8 &times; IBB = {formatSEK(8 * varden.ibb)}</span>
           </td>
           <td data-label="Direkt ägande" class="val negative">&minus;{formatSEK(direktResult.loneavdrag)}</td>
           {#if holdingResult.loneunderlag > 0}
@@ -108,7 +107,7 @@
         <tr>
           <td>
             R&auml;nta p&aring; omkostnadsbelopp
-            <span class="formula">(belopp &minus; 100 000) &times; {formatPercentDecimal(RANTA_PROCENT)}</span>
+            <span class="formula">(belopp &minus; 100 000) &times; {formatPercentDecimal(varden.rantaProcent)}</span>
           </td>
           <td data-label="Direkt ägande" class="val">{formatSEK(direktResult.rantaUtrymme)}</td>
           <td data-label="Holdingbolag" class="val">{formatSEK(holdingResult.rantaUtrymme)}</td>

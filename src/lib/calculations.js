@@ -1,10 +1,8 @@
 import {
-  IBB,
   GRUNDBELOPP_FACTOR,
   LONEAVDRAG_FACTOR,
   LONEBASERAT_PERCENTAGE,
   LONEBASERAT_CAP_FACTOR,
-  RANTA_PROCENT,
   OMKOSTNAD_TRÖSKEL,
   KAPITALSKATT,
   PROGRESSIV_SKATT_APPROX,
@@ -18,11 +16,11 @@ import {
  * @param {number} totalLonesumma - Total lönesumma i bolaget (kr)
  * @param {number} egenLon - Ägarens egen lön (kr)
  * @param {number} omkostnadsbelopp - Anskaffningsvärde för aktierna (kr)
- * @param {number} ibb - Inkomstbasbelopp (default IBB)
+ * @param {object} varden - Årets { ibb, rantaProcent }, se arsvarden() i constants.js
  * @param {number[]} ovrigaAgarandelar - Ägarandelar 0-1 i övriga fåmansbolag (påverkar grundbeloppets proportionering)
  * @returns {object} Objekt med alla beräkningskomponenter
  */
-export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnadsbelopp = 0, ibb = IBB, ovrigaAgarandelar = []) {
+export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnadsbelopp, { ibb, rantaProcent }, ovrigaAgarandelar = []) {
   // 1. Grundbelopp med eventuell proportionering (max 4 IBB totalt över alla bolag)
   const fullGrundbelopp = GRUNDBELOPP_FACTOR * ibb; // 4 × IBB = taket
   const rawGrundbelopp = agarandel * fullGrundbelopp;
@@ -50,7 +48,7 @@ export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnad
 
   // 4. Ränta på omkostnadsbelopp: (belopp - 100 000) × (SLR + 9%)
   const rantaBas = Math.max(0, omkostnadsbelopp - OMKOSTNAD_TRÖSKEL);
-  const rantaUtrymme = rantaBas * RANTA_PROCENT;
+  const rantaUtrymme = rantaBas * rantaProcent;
 
   // 5. Gränsbelopp = grundbelopp + lönebaserat utrymme + ränta
   const gransbelopp = grundbelopp + lonebaseratUtrymme + rantaUtrymme;

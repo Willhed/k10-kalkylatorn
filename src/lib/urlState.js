@@ -1,7 +1,13 @@
 // Kalkylatorns indata sparas i URL:en så att ett scenario kan delas som länk.
 // Bara värden som skiljer sig från standard skrivs ut, så länkarna hålls korta.
 
+import { UTDELNINGSAR, UTDELNINGSAR_VAL } from './constants.js';
+
+// Länkar från tiden innan året gick att välja saknar årtal och gällde 2026
+const AR_UTAN_ARTAL = 2026;
+
 export const DEFAULTS = {
+  ar: UTDELNINGSAR,
   agarandel: 25,
   totalLonesumma: 2_000_000,
   egenLon: 600_000,
@@ -28,6 +34,8 @@ const NUMBERS = {
   holdingStartKostnad: ['hs', 0, Infinity],
 };
 
+const EGNA_NYCKLAR = [...Object.values(NUMBERS).map(([key]) => key), 'u', 'd', 'b'];
+
 function parseNumber(raw, min, max) {
   const n = Number(raw);
   if (raw === null || raw === '' || !Number.isFinite(n)) return undefined;
@@ -49,6 +57,11 @@ export function readState(search) {
     const value = parseNumber(params.get(key), min, max);
     if (value !== undefined) state[field] = value;
   }
+
+  // Egna parametrar utan årtal betyder en äldre länk; främmande som utm_source räknas inte
+  const ar = Number(params.get('y'));
+  if (UTDELNINGSAR_VAL.includes(ar)) state.ar = ar;
+  else if (EGNA_NYCKLAR.some((key) => params.has(key))) state.ar = AR_UTAN_ARTAL;
 
   // Planerad utdelning: parametern finns bara när den är aktiv
   const utdelning = parseNumber(params.get('u'), 0, Infinity);
@@ -88,6 +101,9 @@ export function writeState(state) {
   for (const bolag of state.ovrigaBolag) {
     params.append('b', bolag.namn ? `${bolag.andel}|${bolag.namn}` : String(bolag.andel));
   }
+
+  // Årtalet följer med så fort länken innehåller något, så att den gäller samma år framöver
+  if (state.ar !== DEFAULTS.ar || params.size > 0) params.set('y', String(state.ar));
 
   return params.toString();
 }

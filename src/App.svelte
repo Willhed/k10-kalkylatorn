@@ -1,6 +1,6 @@
 <script>
   import { beraknaGransbelopp, beraknaBreakEven } from './lib/calculations.js';
-  import { IBB, LONEAVDRAG_FACTOR, LONEBASERAT_PERCENTAGE, LONEBASERAT_CAP_FACTOR } from './lib/constants.js';
+  import { arsvarden, LONEAVDRAG_FACTOR, LONEBASERAT_PERCENTAGE, LONEBASERAT_CAP_FACTOR } from './lib/constants.js';
   import Header from './components/Header.svelte';
   import InputPanel from './components/InputPanel.svelte';
   import ResultsTable from './components/ResultsTable.svelte';
@@ -20,6 +20,10 @@
 
   // Startvärden: från delad länk om sådan finns, annars standard
   const start = readState(iBrowser ? window.location.search : '');
+
+  // Utdelningsåret som steg 1 och 2 räknar på; steg 3 gäller alltid deklarationsåret
+  let ar = $state(start.ar);
+  let varden = $derived(arsvarden(ar));
 
   let agarandel = $state(start.agarandel);
   let totalLonesumma = $state(start.totalLonesumma);
@@ -47,13 +51,13 @@
   // → egenLon ≥ lönebaseratRaw / 50
   let lonForFulltUtrymme = $derived(
     Math.ceil(
-      Math.max(0, (agarandel / 100) * totalLonesumma - LONEAVDRAG_FACTOR * IBB)
+      Math.max(0, (agarandel / 100) * totalLonesumma - LONEAVDRAG_FACTOR * varden.ibb)
         * LONEBASERAT_PERCENTAGE / LONEBASERAT_CAP_FACTOR
     )
   );
 
   let direktResult = $derived(
-    beraknaGransbelopp(agarandel / 100, totalLonesumma, egenLon, omkostnadsbeloppDirekt, IBB, ovrigaAgarandelar)
+    beraknaGransbelopp(agarandel / 100, totalLonesumma, egenLon, omkostnadsbeloppDirekt, varden, ovrigaAgarandelar)
   );
 
   // Holdingbolag: du äger 100% av holding, holding äger samma andel av opco
@@ -65,7 +69,7 @@
     arDotterbolag ? egenLon : 0
   );
   let holdingResult = $derived(
-    beraknaGransbelopp(1.0, holdingLonesumma, holdingEgenLon, omkostnadsbeloppHolding, IBB, ovrigaAgarandelar)
+    beraknaGransbelopp(1.0, holdingLonesumma, holdingEgenLon, omkostnadsbeloppHolding, varden, ovrigaAgarandelar)
   );
 
   // Utdelningsutrymme vid direkt ägande: årets gränsbelopp plus sparat utrymme
@@ -88,6 +92,7 @@
   // Delbar länk: hela scenariot i URL:en
   let shareUrl = $derived.by(() => {
     const query = writeState({
+      ar,
       agarandel,
       totalLonesumma,
       egenLon,
@@ -114,12 +119,14 @@
   });
 </script>
 
-<Header />
+<Header {varden} />
 
 <main>
   <div class="app-layout">
     <div class="left-col">
       <InputPanel
+        bind:ar
+        {varden}
         bind:agarandel
         bind:totalLonesumma
         bind:egenLon
@@ -135,7 +142,7 @@
     </div>
 
     <div class="right-col" bind:this={resultatKolumn}>
-      <UtrymmeCard {direktResult} {sparatUtrymme} {egenLon} {lonForFulltUtrymme} {utrymme} />
+      <UtrymmeCard {varden} {direktResult} {sparatUtrymme} {egenLon} {lonForFulltUtrymme} {utrymme} />
 
       <section class="step-two" id="steg-2">
         <h2><span class="step">Steg 2</span> Skulle ett holdingbolag l&ouml;na sig?</h2>
@@ -181,13 +188,14 @@
         bind:planeradUtdelningAktiv
         bind:planeradUtdelning
       />
-      <ResultsTable {direktResult} {holdingResult} />
+      <ResultsTable {varden} {direktResult} {holdingResult} />
     </div>
   </div>
 
   <!-- Steg 3 ligger utanför panelens kolumn: K10:an bygger på faktiska värden, inte på det
        man prövar i panelen, så panelen ska inte följa med ner hit -->
   <K10Card
+    bind:panelAr={ar}
     bind:agarandel
     bind:totalLonesumma
     bind:egenLon
