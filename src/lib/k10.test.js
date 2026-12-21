@@ -63,7 +63,7 @@ describe('beraknaK10 – avsnitt A och D', () => {
     ];
     for (const f of fall) {
       const k10 = beraknaK10({ ...BAS, ...f }, AR);
-      const kalk = beraknaGransbelopp(f.aktierAgda / f.aktierTotalt, f.lonesumma, f.egenLon, f.omkostnadsbelopp, AR.ibb, f.ovrigaAgarandelar);
+      const kalk = beraknaGransbelopp(f.aktierAgda / f.aktierTotalt, f.lonesumma, f.egenLon, f.omkostnadsbelopp, AR, f.ovrigaAgarandelar);
       expect(Math.abs(k10.gransbelopp - kalk.gransbelopp)).toBeLessThan(3);
     }
   });

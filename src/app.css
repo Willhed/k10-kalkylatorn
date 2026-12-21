@@ -13,6 +13,8 @@
   --color-text: #1e293b;
   --color-text-muted: #556377;
   --color-border: #e2e8f0;
+  /* Ram på inmatningsfält: minst 3:1 mot vitt, så att det syns att de går att ändra */
+  --color-input-border: #8090a4;
 
   --max-width: 1300px;
   --spacing-xs: 0.25rem;
@@ -62,6 +64,7 @@ html {
   }
 }
 
+#dina-uppgifter,
 #utdelningsutrymme,
 #holdingbolag,
 #steg-2,
@@ -112,6 +115,11 @@ input[type="range"] {
   cursor: pointer;
 }
 
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 8px;
+}
+
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -152,8 +160,8 @@ input[type="range"]::-moz-range-thumb {
   font-size: 1.05rem;
   color: var(--color-primary);
   font-variant-numeric: tabular-nums;
-  background: transparent;
-  border: 1.5px solid transparent;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-input-border);
   border-radius: 6px;
   padding: 2px 8px;
   text-align: right;
@@ -165,7 +173,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .input-number:hover {
-  border-color: var(--color-border);
+  border-color: var(--color-primary);
 }
 
 .input-number:focus {
@@ -189,6 +197,19 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Större tryckyta på pekskärm utan att knappen tar mer plats */
+@media (pointer: coarse) {
+  .help-btn {
+    position: relative;
+  }
+
+  .help-btn::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
 }
 
 .help-btn:hover,

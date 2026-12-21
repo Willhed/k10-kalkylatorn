@@ -7,12 +7,12 @@ describe('writeState', () => {
   });
 
   it('tar bara med värden som avviker från standard', () => {
-    expect(writeState({ ...DEFAULTS, agarandel: 30 })).toBe('a=30');
+    expect(writeState({ ...DEFAULTS, agarandel: 30 })).toBe(`a=30&y=${DEFAULTS.ar}`);
   });
 
   it('tar bara med planerad utdelning när den är aktiv', () => {
     expect(writeState({ ...DEFAULTS, planeradUtdelning: 300_000 })).toBe('');
-    expect(writeState({ ...DEFAULTS, planeradUtdelningAktiv: true, planeradUtdelning: 300_000 })).toBe('u=300000');
+    expect(writeState({ ...DEFAULTS, planeradUtdelningAktiv: true, planeradUtdelning: 300_000 })).toBe(`u=300000&y=${DEFAULTS.ar}`);
   });
 });
 
@@ -26,6 +26,7 @@ describe('readState', () => {
       ...DEFAULTS,
       agarandel: 33.55,
       totalLonesumma: 4_000_000,
+      egenLon: 0,
       omkostnadsbeloppDirekt: 250_000,
       sparatUtrymme: 150_000,
       omkostnadsbeloppHolding: 50_000,
@@ -61,5 +62,18 @@ describe('readState', () => {
       { namn: 'Stort', andel: 100 },
       { namn: '', andel: 40 },
     ]);
+  });
+
+  it('läser äldre länkar utan årtal som 2026 men en tom länk som det förvalda året', () => {
+    expect(readState('?a=50').ar).toBe(2026);
+    expect(readState('?a=50&y=2027').ar).toBe(2027);
+    expect(readState('').ar).toBe(DEFAULTS.ar);
+    expect(readState('?utm_source=x').ar).toBe(DEFAULTS.ar);
+    expect(readState('?y=1999').ar).toBe(DEFAULTS.ar);
+  });
+
+  it('skriver årtalet så fort länken innehåller något', () => {
+    expect(writeState({ ...DEFAULTS, agarandel: 50 })).toBe(`a=50&y=${DEFAULTS.ar}`);
+    expect(writeState({ ...DEFAULTS, ar: 2026 })).toBe('y=2026');
   });
 });

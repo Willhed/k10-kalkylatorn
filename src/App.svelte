@@ -1,17 +1,16 @@
 <script>
   import { beraknaGransbelopp, beraknaBreakEven } from './lib/calculations.js';
-  import { IBB, LONEAVDRAG_FACTOR, LONEBASERAT_PERCENTAGE, LONEBASERAT_CAP_FACTOR } from './lib/constants.js';
+  import { arsvarden, LONEAVDRAG_FACTOR, LONEBASERAT_PERCENTAGE, LONEBASERAT_CAP_FACTOR } from './lib/constants.js';
   import Header from './components/Header.svelte';
   import InputPanel from './components/InputPanel.svelte';
   import ResultsTable from './components/ResultsTable.svelte';
   import UtrymmeCard from './components/UtrymmeCard.svelte';
   import MobileResultBar from './components/MobileResultBar.svelte';
-  import SavingsCard from './components/SavingsCard.svelte';
   import BreakEvenCard from './components/BreakEvenCard.svelte';
   import K10Card from './components/K10Card.svelte';
   import ExplainerSection from './components/ExplainerSection.svelte';
   import Footer from './components/Footer.svelte';
-  import { readState, writeState } from './lib/urlState.js';
+  import { DEFAULTS, readState, writeState } from './lib/urlState.js';
   import { SITE_URL } from './lib/contact.js';
   import { formatSEK } from './lib/formatters.js';
 
@@ -20,6 +19,10 @@
 
   // Startvärden: från delad länk om sådan finns, annars standard
   const start = readState(iBrowser ? window.location.search : '');
+
+  // Utdelningsåret som steg 1 och 2 räknar på; steg 3 gäller alltid deklarationsåret
+  let ar = $state(start.ar);
+  let varden = $derived(arsvarden(ar));
 
   let agarandel = $state(start.agarandel);
   let totalLonesumma = $state(start.totalLonesumma);
@@ -39,18 +42,21 @@
   let dotterbolagOverride = $state(start.dotterbolagOverride);
   let arDotterbolag = $derived(agarandel > 50 || dotterbolagOverride);
 
+  // Din eller en närståendes kontanta lön föregående år; sätter 50×-taket (57 kap. 16 § IL)
+  let egenLon = $state(start.egenLon);
+
   // Beräkna minsta lön för att undvika 50×-taket
   // 50×-tak: lönebaseratCap = 50 × egenLon ≥ lönebaseratRaw
   // → egenLon ≥ lönebaseratRaw / 50
-  let egenLon = $derived(
+  let lonForFulltUtrymme = $derived(
     Math.ceil(
-      Math.max(0, (agarandel / 100) * totalLonesumma - LONEAVDRAG_FACTOR * IBB)
+      Math.max(0, (agarandel / 100) * totalLonesumma - LONEAVDRAG_FACTOR * varden.ibb)
         * LONEBASERAT_PERCENTAGE / LONEBASERAT_CAP_FACTOR
     )
   );
 
   let direktResult = $derived(
-    beraknaGransbelopp(agarandel / 100, totalLonesumma, egenLon, omkostnadsbeloppDirekt, IBB, ovrigaAgarandelar)
+    beraknaGransbelopp(agarandel / 100, totalLonesumma, egenLon, omkostnadsbeloppDirekt, varden, ovrigaAgarandelar)
   );
 
   // Holdingbolag: du äger 100% av holding, holding äger samma andel av opco
@@ -62,11 +68,18 @@
     arDotterbolag ? egenLon : 0
   );
   let holdingResult = $derived(
-    beraknaGransbelopp(1.0, holdingLonesumma, holdingEgenLon, omkostnadsbeloppHolding, IBB, ovrigaAgarandelar)
+    beraknaGransbelopp(1.0, holdingLonesumma, holdingEgenLon, omkostnadsbeloppHolding, varden, ovrigaAgarandelar)
   );
 
   // Utdelningsutrymme vid direkt ägande: årets gränsbelopp plus sparat utrymme
   let utrymme = $derived(direktResult.gransbelopp + sparatUtrymme);
+
+  // Tills användaren har ändrat något om sitt bolag är siffrorna bara ett exempel
+  let exempel = $derived(
+    ovrigaBolag.length === 0 &&
+      Object.entries({ agarandel, totalLonesumma, egenLon, omkostnadsbeloppDirekt, sparatUtrymme })
+        .every(([falt, varde]) => varde === DEFAULTS[falt])
+  );
 
   // Resultatkolumnen; resultatraden på mobil döljs när den syns
   let resultatKolumn = $state();
@@ -78,14 +91,17 @@
       holdingKostnad,
       holdingStartKostnad,
       planeradUtdelningAktiv ? planeradUtdelning : null,
+      sparatUtrymme,
     )
   );
 
   // Delbar länk: hela scenariot i URL:en
   let shareUrl = $derived.by(() => {
     const query = writeState({
+      ar,
       agarandel,
       totalLonesumma,
+      egenLon,
       omkostnadsbeloppDirekt,
       sparatUtrymme,
       omkostnadsbeloppHolding,
@@ -109,79 +125,87 @@
   });
 </script>
 
-<Header />
+<Header {varden} />
 
 <main>
   <div class="app-layout">
     <div class="left-col">
       <InputPanel
+        bind:ar
+        {varden}
         bind:agarandel
         bind:totalLonesumma
+        bind:egenLon
         bind:omkostnadsbeloppDirekt
         bind:sparatUtrymme
-        bind:omkostnadsbeloppHolding
-        bind:holdingKostnad
-        bind:holdingStartKostnad
         bind:ovrigaBolag
-        bind:dotterbolagOverride
+        {exempel}
         {shareUrl}
       />
     </div>
 
     <div class="right-col" bind:this={resultatKolumn}>
-      <UtrymmeCard {direktResult} {sparatUtrymme} {egenLon} {utrymme} />
+      <UtrymmeCard {varden} {direktResult} {sparatUtrymme} {egenLon} {lonForFulltUtrymme} {utrymme} {exempel} />
 
       <section class="step-two" id="steg-2">
         <h2><span class="step">Steg 2</span> Skulle ett holdingbolag l&ouml;na sig?</h2>
         <p class="step-intro">
-          J&auml;mf&ouml;relsen g&auml;ller utrymmet du f&aring;r varje &aring;r fram&ouml;ver,
-          med dina v&auml;rden under <em>Holdingbolag</em> i panelen.
+          Ett holdingbolag &auml;ger dina aktier &aring;t dig. Det kan ge dig ett st&ouml;rre
+          gr&auml;nsbelopp varje &aring;r, men kostar pengar att ha.
         </p>
-        {#if sparatUtrymme > 0}
-          <!-- 57 kap. 15 och 21 §§ samt 48 a kap. 2-10 §§ IL -->
-          <div class="sparat-info">
-            <p>
-              Ditt sparade utdelningsutrymme p&aring; {formatSEK(sparatUtrymme)} ing&aring;r inte i
-              j&auml;mf&ouml;relsen. Det h&ouml;r till dina nuvarande aktier, och vad som h&auml;nder med det
-              beror p&aring; hur aktierna flyttas till holdingbolaget:
-            </p>
-            <ul>
-              <li>
-                <strong>S&auml;ljer du aktierna</strong> till holdingbolaget beskattas vinsten samma
-                &aring;r. Den del som ryms i ditt gr&auml;nsbelopp, inklusive det sparade utrymmet,
-                beskattas med 20&nbsp;%, och sparat utrymme som inte anv&auml;nds f&ouml;rsvinner.
-              </li>
-              <li>
-                <strong>Byter du aktierna</strong> mot aktier i holdingbolaget (andelsbyte) blir det
-                ingen skatt nu, och det sparade utrymmet f&ouml;ljer med till holdingaktierna.
-              </li>
-            </ul>
-            <p>
-              Vilket som passar dig beror p&aring; mer &auml;n utrymmet. Prata g&auml;rna med en
-              r&aring;dgivare innan du best&auml;mmer dig.
-            </p>
-          </div>
-        {/if}
       </section>
 
-      <SavingsCard {direktResult} {holdingResult} />
       <BreakEvenCard
         {breakEven}
         {direktResult}
         {holdingResult}
+        {sparatUtrymme}
         {shareUrl}
+        {agarandel}
+        bind:omkostnadsbeloppHolding
+        bind:holdingKostnad
+        bind:holdingStartKostnad
+        bind:dotterbolagOverride
         bind:planeradUtdelningAktiv
         bind:planeradUtdelning
       />
-      <ResultsTable {direktResult} {holdingResult} />
+      {#if sparatUtrymme > 0}
+        <!-- 57 kap. 15 och 21 §§ samt 48 a kap. 2-10 §§ IL -->
+        <div class="card sparat-info">
+          <p>
+            Ditt sparade utdelningsutrymme p&aring; {formatSEK(sparatUtrymme)} h&ouml;r till dina
+            nuvarande aktier. S&aring; l&auml;nge det t&auml;cker utdelningen ger holdingbolaget ingen
+            skattevinst, och det r&auml;knar vi med ovan. Vad som h&auml;nder med det sparade utrymmet
+            beror p&aring; hur aktierna flyttas till holdingbolaget:
+          </p>
+          <ul>
+            <li>
+              <strong>S&auml;ljer du aktierna</strong> till holdingbolaget beskattas vinsten samma
+              &aring;r. Den del som ryms i ditt gr&auml;nsbelopp, inklusive det sparade utrymmet,
+              beskattas med 20&nbsp;%, och sparat utrymme som inte anv&auml;nds f&ouml;rsvinner.
+            </li>
+            <li>
+              <strong>Byter du aktierna</strong> mot aktier i holdingbolaget (andelsbyte) blir det
+              ingen skatt nu, och det sparade utrymmet f&ouml;ljer med till holdingaktierna.
+            </li>
+          </ul>
+          <p>
+            Vilket som passar dig beror p&aring; mer &auml;n utrymmet. Prata g&auml;rna med en
+            r&aring;dgivare innan du best&auml;mmer dig.
+          </p>
+        </div>
+      {/if}
+      <ResultsTable {varden} {direktResult} {holdingResult} />
     </div>
   </div>
 
   <!-- Steg 3 ligger utanför panelens kolumn: K10:an bygger på faktiska värden, inte på det
        man prövar i panelen, så panelen ska inte följa med ner hit -->
   <K10Card
+    bind:panelAr={ar}
     bind:agarandel
     bind:totalLonesumma
+    bind:egenLon
     bind:sparatUtrymme
     bind:omkostnadsbelopp={omkostnadsbeloppDirekt}
     bind:ovrigaBolag
@@ -192,7 +216,7 @@
 
 <Footer />
 
-<MobileResultBar {utrymme} {breakEven} target={resultatKolumn} />
+<MobileResultBar {exempel} {utrymme} {breakEven} target={resultatKolumn} />
 
 <style>
   .app-layout {
@@ -246,7 +270,6 @@
   }
 
   .sparat-info {
-    margin-top: var(--spacing-sm);
     font-size: 0.85rem;
     color: var(--color-text-muted);
   }

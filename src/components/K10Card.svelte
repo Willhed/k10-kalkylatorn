@@ -1,32 +1,40 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
-  import { UTDELNINGSAR, IBB_AR } from '../lib/constants.js';
-  import { clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { DEKLARATIONSAR } from '../lib/constants.js';
+  import { aterstall, clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
   import { beraknaK10, raknaDotterforetag, normaliseraPersonnummer, normaliseraOrgnr, skapaBlanketterSru, tillLatin1 } from '../lib/k10.js';
+  import { lasUtkast, sparaUtkast, rensaUtkast } from '../lib/k10Utkast.js';
 
   // Steg 3 har egna fält för allt, eftersom K10 kräver de faktiska värdena medan panelen är
-  // till för att pröva scenarier. Panelens värden kan hämtas med en knapp. Personuppgifterna
-  // här sparas inte i den delbara länken och lämnar aldrig webbläsaren.
+  // till för att pröva scenarier. Panelens värden kan hämtas med en knapp. Inget härifrån
+  // följer med i den delbara länken eller lämnar webbläsaren. Uppgifterna finns kvar i fliken
+  // vid omladdning, utom personnummer och namn (se k10Utkast.js).
+  const LONEAR = DEKLARATIONSAR - 1;
+
   let {
+    panelAr = $bindable(),
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
+    egenLon: panelLon = $bindable(),
     sparatUtrymme: panelSparat = $bindable(),
     omkostnadsbelopp: panelOmkostnad = $bindable(),
     ovrigaBolag: panelOvriga = $bindable(),
   } = $props();
 
+  const utkast = lasUtkast();
+
   let personnummer = $state('');
   let namn = $state('');
-  let orgnr = $state('');
-  let aktierAgda = $state(0);
-  let aktierTotalt = $state(0);
-  let lonesumma = $state(0);
-  let sparatUtrymme = $state(0);
-  let omkostnadsbelopp = $state(0);
+  let orgnr = $state(utkast.orgnr);
+  let aktierAgda = $state(utkast.aktierAgda);
+  let aktierTotalt = $state(utkast.aktierTotalt);
+  let lonesumma = $state(utkast.lonesumma);
+  let sparatUtrymme = $state(utkast.sparatUtrymme);
+  let omkostnadsbelopp = $state(utkast.omkostnadsbelopp);
   // Övriga fåmansbolag: { namn, andel (procent) }, som i panelen
-  let ovrigaBolag = $state([]);
+  let ovrigaBolag = $state(utkast.ovrigaBolag);
   // Dotterföretag: { orgnr (som skrivet), loner, andel (procent) }; blanketten har plats för fyra
-  let dotterforetag = $state([]);
+  let dotterforetag = $state(utkast.dotterforetag);
   // Blanketten har fyra rutor för organisationsnummer till dotterföretag där du eller
   // närstående har tagit ut lön (fältnamnstabellen: "Om löneuttag enligt ovan gjorts i
   // dotterföretag"). Övriga dotterföretag behöver organisationsnummer bara för beräkningen.
@@ -51,18 +59,45 @@
       fritextKopierad = false;
     }
   }
-  let egenLon = $state(0);
-  let utdelning = $state(0);
-  let bekraftat = $state(false);
+  let egenLon = $state(utkast.egenLon);
+  let utdelning = $state(utkast.utdelning);
+  let bekraftat = $state(utkast.bekraftat);
+
+  let ifyllt = $derived(
+    rensaUtkast({
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
+      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+    })
+  );
+  let harUppgifter = $derived(
+    !!personnummer || !!namn || !!orgnr || JSON.stringify(ifyllt) !== JSON.stringify(rensaUtkast(null))
+  );
+  $effect(() => sparaUtkast(ifyllt));
+
+  function rensaAllt() {
+    ({
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
+      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+    } = rensaUtkast(null));
+    personnummer = '';
+    namn = '';
+    hamtat = false;
+  }
+
   // Vilka fälts förklaringar som är öppna
   let hjalp = $state({});
 
   // För över panelens värden när användaren har fyllt i sina faktiska siffror där.
   // Ägarandelen kan inte föras över: K10 kräver antalet aktier.
+  let sammaAr = $derived(panelAr === DEKLARATIONSAR);
   let hamtat = $state(false);
   function hamtaFranPanelen() {
-    lonesumma = totalLonesumma;
-    sparatUtrymme = panelSparat;
+    // Löner och sparat utrymme hör till ett visst år och följer bara med när åren är samma
+    if (sammaAr) {
+      lonesumma = totalLonesumma;
+      egenLon = panelLon;
+      sparatUtrymme = panelSparat;
+    }
     omkostnadsbelopp = panelOmkostnad;
     ovrigaBolag = panelOvriga.map((b) => ({ ...b }));
     hamtat = true;
@@ -71,7 +106,9 @@
   // Åt andra hållet: för över K10:ans faktiska värden till panelen och visa holdingjämförelsen
   function visaHolding() {
     if (andelProcent >= 1) agarandel = andelProcent;
+    panelAr = DEKLARATIONSAR;
     totalLonesumma = lonesumma;
+    panelLon = egenLon;
     panelSparat = sparatUtrymme;
     panelOmkostnad = omkostnadsbelopp;
     panelOvriga = ovrigaBolag.map((b) => ({ ...b }));
@@ -103,6 +140,10 @@
       : null
   );
 
+  // Lönefältet börjar på 0 kr, vilket nollar det lönebaserade utrymmet via 50×-taket
+  let lonebaseratUtanTak = $derived(k10?.rutor.find((r) => r.punkt === '4.12')?.belopp ?? 0);
+  let lonSaknas = $derived(egenLon === 0 && lonebaseratUtanTak > 0);
+
   // Ägarandel i procent med två decimaler, som panelen
   let andelProcent = $derived(k10 ? Math.round(k10.andel * 10_000) / 100 : null);
   let andelSkiljer = $derived(andelProcent !== null && Math.abs(agarandel - andelProcent) >= 0.01);
@@ -126,9 +167,9 @@
 </script>
 
 <section class="step-three" id="k10">
-  <h2><span class="step">Steg 3</span> Skapa din K10 f&ouml;r inkomst&aring;r {UTDELNINGSAR}</h2>
+  <h2><span class="step">Steg 3</span> Skapa din K10 f&ouml;r inkomst&aring;r {DEKLARATIONSAR}</h2>
   <p class="step-intro">
-    Fyll i det som g&auml;llde 1 januari {UTDELNINGSAR} och under {IBB_AR}, s&aring; f&aring;r du
+    Fyll i det som g&auml;llde 1 januari {DEKLARATIONSAR} och under {LONEAR}, s&aring; f&aring;r du
     K10:ans rutor och en fil att importera i Skatteverkets e-tj&auml;nst. G&auml;ller direkt
     &auml;gande.
   </p>
@@ -139,8 +180,8 @@
     <p>Verktyget t&auml;cker bara det enkla fallet. Det st&auml;mmer f&ouml;r dig om:</p>
     <ul>
       <li>bolaget och alla dess dotterf&ouml;retag &auml;r svenska,</li>
-      <li>du &auml;gde aktierna hela {IBB_AR} och vid ing&aring;ngen av {UTDELNINGSAR},</li>
-      <li>du inte s&aring;lt eller gett bort aktier under {UTDELNINGSAR},</li>
+      <li>du &auml;gde aktierna hela {LONEAR} och vid ing&aring;ngen av {DEKLARATIONSAR},</li>
+      <li>du inte s&aring;lt eller gett bort aktier under {DEKLARATIONSAR},</li>
       <li>ingen make, maka eller sambo &auml;ger aktier i bolaget (sambo r&auml;knas om ni har varit gifta eller har eller har haft barn tillsammans).</li>
     </ul>
     <label class="checkbox-row">
@@ -166,20 +207,26 @@
 
   <div class="hamta">
     <p>
-      Har du redan fyllt i panelen med dina faktiska v&auml;rden? Knappen h&auml;mtar
-      l&ouml;nesumma ({formatSEK(totalLonesumma)}), sparat utrymme ({formatSEK(panelSparat)}),
+      Har du redan fyllt i dina faktiska v&auml;rden under <em>Dina uppgifter</em> h&ouml;gst upp? Knappen h&auml;mtar
+      {#if sammaAr}
+        l&ouml;nesumma ({formatSEK(totalLonesumma)}), din l&ouml;n ({formatSEK(panelLon)}), sparat utrymme ({formatSEK(panelSparat)}),
+      {/if}
       omkostnadsbelopp ({formatSEK(panelOmkostnad)}) och
       {panelOvriga.length === 1 ? '1 övrigt bolag' : `${panelOvriga.length || 'inga'} övriga bolag`}.
+      {#if !sammaAr}
+        L&ouml;ner och sparat utrymme fyller du i sj&auml;lv, eftersom <em>Dina uppgifter</em> g&auml;ller {panelAr}
+        och K10:an g&auml;ller {DEKLARATIONSAR}.
+      {/if}
       {#if hamtat}
         <strong>H&auml;mtat.</strong> Kontrollera f&auml;lten nedan.
       {/if}
     </p>
-    <button type="button" class="hamta-btn" onclick={hamtaFranPanelen}>H&auml;mta fr&aring;n panelen</button>
+    <button type="button" class="hamta-btn" onclick={hamtaFranPanelen}>H&auml;mta mina uppgifter</button>
   </div>
 
   <div class="fields">
     <fieldset class="grupp">
-      <legend>Den 1 januari {UTDELNINGSAR}</legend>
+      <legend>Den 1 januari {DEKLARATIONSAR}</legend>
       <div class="grupp-falt">
       <div class="field">
         {@render rubrik('agda', 'Aktier du ägde')}
@@ -279,11 +326,11 @@
               value={formatPercent(bolag.andel)}
               onfocus={handleFocus}
               onblur={(e) => {
-                const val = parseNumber(e.target.value);
+                const val = parseNumber(e.target.value, { decimaltal: true });
                 if (!isNaN(val)) {
                   ovrigaBolag[i].andel = clamp(roundTo(val, 2), 0.01, 100);
                   e.target.value = formatPercent(ovrigaBolag[i].andel);
-                }
+                } else aterstall(e);
               }}
               onkeydown={handleKeydown}
             />
@@ -295,7 +342,7 @@
       </div>
     </fieldset>
     <fieldset class="grupp">
-      <legend>Under {IBB_AR}</legend>
+      <legend>Under {LONEAR}</legend>
       <div class="grupp-falt">
       <div class="field">
         {@render rubrik('lonesumma', 'Bolagets kontanta löner')}
@@ -311,14 +358,14 @@
         />
         {#if hjalp.lonesumma}
           <p id="k10-lonesumma-hjalp" class="help">
-            Alla anst&auml;lldas utbetalda bruttol&ouml;ner under {IBB_AR}, inklusive din egen. F&ouml;rm&aring;ner,
+            Alla anst&auml;lldas utbetalda bruttol&ouml;ner under {LONEAR}, inklusive din egen. F&ouml;rm&aring;ner,
             kostnadsers&auml;ttningar och l&ouml;n som t&auml;cks av statliga l&ouml;nebidrag r&auml;knas inte.
-            Det h&auml;r &auml;r det faktiska beloppet, inte det du provar med i panelen.
+            Det h&auml;r &auml;r det faktiska beloppet, inte det du provar med i steg 1.
           </p>
         {/if}
       </div>
       <div class="field">
-        {@render rubrik('lon', 'Din och närståendes lön')}
+        {@render rubrik('lon', 'Din eller närståendes lön')}
         <input
           id="k10-lon"
           class="input-number"
@@ -332,15 +379,15 @@
         {#if hjalp.lon}
           <div id="k10-lon-hjalp" class="help">
             <p>
-              <strong>Kontant l&ouml;n</strong> &auml;r utbetald bruttol&ouml;n under {IBB_AR}, allts&aring;
+              <strong>Kontant l&ouml;n</strong> &auml;r utbetald bruttol&ouml;n under {LONEAR}, allts&aring;
               f&ouml;re skatt, inklusive bonus och semesterers&auml;ttning. F&ouml;rm&aring;ner som bil
               eller friskv&aring;rd r&auml;knas inte, och inte heller kostnadsers&auml;ttningar,
               pensionsavs&auml;ttningar, arbetsgivaravgifter eller utdelning.
             </p>
             <p>
-              Ditt l&ouml;nebaserade utrymme f&aring;r vara h&ouml;gst 50 g&aring;nger summan av din och
-              dina <strong>n&auml;rst&aring;endes</strong> kontanta l&ouml;n fr&aring;n bolaget och dess
-              dotterf&ouml;retag, s&aring; r&auml;kna med l&ouml;n fr&aring;n dotterf&ouml;retagen h&auml;r. N&auml;rst&aring;ende &auml;r:
+              Ditt l&ouml;nebaserade utrymme f&aring;r vara h&ouml;gst 50 g&aring;nger den kontanta l&ouml;n som du
+              eller n&aring;gon <strong>n&auml;rst&aring;ende</strong> fick fr&aring;n bolaget och dess dotterf&ouml;retag.
+              Ange l&ouml;nen f&ouml;r den av er som fick mest, inte summan av allas l&ouml;ner. N&auml;rst&aring;ende &auml;r:
             </p>
             <ul>
               <li>make eller maka, och sambo som du har varit gift med eller har eller har haft barn med,</li>
@@ -350,6 +397,12 @@
               <li>d&ouml;dsbon d&auml;r du eller n&aring;gon av dessa &auml;r del&auml;gare.</li>
             </ul>
           </div>
+        {/if}
+        {#if lonSaknas}
+          <small class="error" role="status">
+            Med 0 kr i l&ouml;n blir det l&ouml;nebaserade utrymmet 0 kr. Fick du eller n&aring;gon
+            n&auml;rst&aring;ende l&ouml;n kan det bli upp till {formatSEK(lonebaseratUtanTak)}.
+          </small>
         {/if}
       </div>
       <div class="field ovriga">
@@ -373,7 +426,7 @@
             </p>
             <p>
               Ange de kontanta l&ouml;nerna i dotterf&ouml;retaget under den tid ditt bolag &auml;gde det
-              {IBB_AR}, och ditt bolags andel. Kalkylatorn r&auml;knar med l&ouml;nerna g&aring;nger
+              {LONEAR}, och ditt bolags andel. Kalkylatorn r&auml;knar med l&ouml;nerna g&aring;nger
               andelen. Ett handelsbolag eller kommanditbolag r&auml;knas bara om det &auml;gs till
               100&nbsp;%; organisationsnummer som b&ouml;rjar p&aring; 9 behandlas som s&aring;dana.
             </p>
@@ -399,7 +452,7 @@
               />
             </label>
             <label class="dotter-cell">
-              <span>Kontanta l&ouml;ner {IBB_AR}</span>
+              <span>Kontanta l&ouml;ner {LONEAR}</span>
               <input
                 class="input-number"
                 type="text"
@@ -419,11 +472,11 @@
                 value={formatPercent(d.andel)}
                 onfocus={handleFocus}
                 onblur={(e) => {
-                  const val = parseNumber(e.target.value);
+                  const val = parseNumber(e.target.value, { decimaltal: true });
                   if (!isNaN(val)) {
                     dotterforetag[i].andel = clamp(roundTo(val, 2), 0.01, 100);
                     e.target.value = formatPercent(dotterforetag[i].andel);
-                  }
+                  } else aterstall(e);
                 }}
                 onkeydown={handleKeydown}
               />
@@ -432,7 +485,7 @@
           </div>
           <label class="checkbox-row dotter-uttag">
             <input type="checkbox" bind:checked={dotterforetag[i].loneuttag} />
-            <span>Du eller n&auml;rst&aring;ende fick l&ouml;n h&auml;rifr&aring;n {IBB_AR}</span>
+            <span>Du eller n&auml;rst&aring;ende fick l&ouml;n h&auml;rifr&aring;n {LONEAR}</span>
           </label>
           {#if d.orgnr && !dotterNr[i]}
             <small class="error">Kontrollera organisationsnumret.</small>
@@ -466,7 +519,7 @@
       <legend>Utdelning och sparat utrymme</legend>
       <div class="grupp-falt">
       <div class="field">
-        {@render rubrik('utdelning', `Utdelning du fått under ${UTDELNINGSAR}`)}
+        {@render rubrik('utdelning', `Utdelning du fått under ${DEKLARATIONSAR}`)}
         <input
           id="k10-utdelning"
           class="input-number"
@@ -479,7 +532,7 @@
         />
         {#if hjalp.utdelning}
           <p id="k10-utdelning-hjalp" class="help">
-            Utdelning f&ouml;re skatt som du kunde f&ouml;rfoga &ouml;ver under {UTDELNINGSAR}, det vill
+            Utdelning f&ouml;re skatt som du kunde f&ouml;rfoga &ouml;ver under {DEKLARATIONSAR}, det vill
             s&auml;ga som betalades ut eller fanns tillg&auml;nglig f&ouml;r dig. Oftast den som beslutades
             p&aring; &aring;rsst&auml;mman. Har du inte f&aring;tt n&aring;gon, l&aring;t den vara 0 kr;
             d&aring; sparas hela gr&auml;nsbeloppet till n&auml;sta &aring;r.
@@ -487,7 +540,7 @@
         {/if}
       </div>
       <div class="field">
-        {@render rubrik('sparat', `Sparat utrymme från K10 för ${IBB_AR}`)}
+        {@render rubrik('sparat', `Sparat utrymme från K10 för ${LONEAR}`)}
         <input
           id="k10-sparat"
           class="input-number"
@@ -500,9 +553,9 @@
         />
         {#if hjalp.sparat}
           <p id="k10-sparat-hjalp" class="help">
-            St&aring;r p&aring; din K10 f&ouml;r {IBB_AR} som <em>Sparat utdelningsutrymme till n&auml;sta &aring;r</em>:
+            St&aring;r p&aring; din K10 f&ouml;r {LONEAR} som <em>Sparat utdelningsutrymme till n&auml;sta &aring;r</em>:
             p. 1.11 om du anv&auml;nde f&ouml;renklingsregeln, p. 2.12 om du anv&auml;nde huvudregeln.
-            Fick du ingen utdelning {IBB_AR} sparas hela gr&auml;nsbeloppet, p. 1.5 respektive p. 2.6.
+            Fick du ingen utdelning {LONEAR} sparas hela gr&auml;nsbeloppet, p. 1.5 respektive p. 2.6.
             Har du inget sparat utrymme, l&aring;t den vara 0 kr.
           </p>
         {/if}
@@ -515,10 +568,10 @@
     <p class="andel">Din &auml;garandel enligt antalet aktier: {formatPercent(andelProcent)}</p>
     {#if andelSkiljer}
       <p class="andel-skiljer">
-        Panelen r&auml;knar med {formatPercent(agarandel)}.
+        Steg 1 r&auml;knar med {formatPercent(agarandel)}.
         {#if andelProcent >= 1}
           <button type="button" class="link-btn" onclick={() => (agarandel = andelProcent)}>
-            Anv&auml;nd {formatPercent(andelProcent)} i panelen
+            Anv&auml;nd {formatPercent(andelProcent)} i steg 1
           </button>
         {/if}
       </p>
@@ -541,8 +594,8 @@
       </table>
     </div>
 
-    {#if k10.lonebaseratBegransat}
-      <p class="note">Det l&ouml;nebaserade utrymmet i p. 1.2 &auml;r begr&auml;nsat till 50 &times; din och n&auml;rst&aring;endes l&ouml;n.</p>
+    {#if k10.lonebaseratBegransat && egenLon > 0}
+      <p class="note">Det l&ouml;nebaserade utrymmet i p. 1.2 &auml;r begr&auml;nsat till 50 &times; din eller n&auml;rst&aring;endes l&ouml;n.</p>
     {/if}
 
     <dl class="summary">
@@ -558,7 +611,7 @@
       <button type="button" class="hamta-btn" onclick={visaHolding} data-umami-event="K10 till holding">
         Se om ett holdingbolag l&ouml;nar sig med dina siffror
       </button>
-      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till panelen och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2.</small>
+      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till steg 1 och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2 f&ouml;r utdelning {DEKLARATIONSAR}.</small>
     </div>
 
     <h3 class="ladda-ner-rubrik">Ladda ner din K10</h3>
@@ -608,14 +661,25 @@
     {/if}
 
     <p class="howto">
-      Importera filen i e-tj&auml;nsten Inkomstdeklaration 1 n&auml;r den &ouml;ppnar v&aring;ren {UTDELNINGSAR + 1}:
+      Importera filen i e-tj&auml;nsten Inkomstdeklaration 1 n&auml;r den &ouml;ppnar v&aring;ren {DEKLARATIONSAR + 1}:
       fliken <em>Bilagor</em>, <em>Importera</em> vid K10. Kontrollera alltid uppgifterna i e-tj&auml;nsten
       innan du skriver under &ndash; du ansvarar sj&auml;lv f&ouml;r din deklaration. Filen skapas i din
-      webbl&auml;sare; personnumret skickas ingenstans och sparas inte i l&auml;nken.
+      webbl&auml;sare; personnumret skickas ingenstans och sparas inte.
     </p>
   {:else}
     <p class="note">Ange antalet aktier f&ouml;r att se din K10.</p>
   {/if}
+
+  <div class="sparas">
+    <p>
+      Det du fyller i h&auml;r finns kvar i den h&auml;r fliken om sidan laddas om, men inte n&auml;r du
+      har st&auml;ngt den. Personnummer och namn sparas inte. Rensa n&auml;r du &auml;r klar om du delar dator
+      med n&aring;gon.
+    </p>
+    {#if harUppgifter}
+      <button type="button" class="hamta-btn" onclick={rensaAllt}>Rensa steg 3</button>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -747,7 +811,7 @@
     font-family: inherit;
     font-size: 1rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }
@@ -923,7 +987,7 @@
     font-family: inherit;
     font-size: 0.95rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }
@@ -948,7 +1012,7 @@
     font-family: inherit;
     font-size: 0.95rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }
@@ -1072,6 +1136,23 @@
     font-size: 0.8rem;
     color: var(--color-text-muted);
     margin-top: var(--spacing-sm);
+  }
+
+  .sparas {
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm) var(--spacing-md);
+    font-size: 0.8rem;
+    margin-top: var(--spacing-lg);
+    padding-top: var(--spacing-md);
+  }
+
+  .sparas p {
+    flex: 1 1 18rem;
   }
 
   .howto {

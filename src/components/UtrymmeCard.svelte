@@ -1,8 +1,8 @@
 <script>
   import { formatSEK } from '../lib/formatters.js';
-  import { UTDELNINGSAR, IBB_AR, KAPITALSKATT } from '../lib/constants.js';
+  import { KAPITALSKATT } from '../lib/constants.js';
 
-  let { direktResult, sparatUtrymme, egenLon, utrymme: totalt } = $props();
+  let { varden, direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt, exempel } = $props();
 </script>
 
 <div class="card utrymme-card" id="utdelningsutrymme">
@@ -11,9 +11,15 @@
   <div class="hero">
     <span class="hero-amount">{formatSEK(totalt)}</span>
     <span class="hero-label">
-      kan tas ut som utdelning till 20&nbsp;% skatt {UTDELNINGSAR}, vid direkt &auml;gande
+      {#if exempel}<strong>Exempel:</strong>{/if}
+      s&aring; mycket kan du dela ut till 20&nbsp;% skatt {varden.ar} om du &auml;ger bolaget direkt
     </span>
   </div>
+
+  <p class="gransbelopp">
+    Beloppet kallas <strong>gr&auml;nsbelopp</strong>. Utdelning upp till gr&auml;nsbeloppet beskattas med
+    20&nbsp;%, och utdelning d&auml;r&ouml;ver som l&ouml;n, ca 50&nbsp;%. S&aring; h&auml;r r&auml;knas det fram:
+  </p>
 
   <dl class="ledger">
     <div class="row">
@@ -29,14 +35,15 @@
       <dt>
         L&ouml;nebaserat utrymme
         {#if direktResult.capApplied}
-          <span class="tag" title="Begränsat till 50 × ägarens lön">50&times;-tak</span>
+          <span class="tag" title="Begränsat till 50 × din eller en närståendes lön">50&times;-tak</span>
         {/if}
       </dt>
       <dd>{formatSEK(direktResult.lonebaseratUtrymme)}</dd>
-      {#if direktResult.lonebaseratUtrymme > 0}
+      {#if direktResult.capApplied}
         <dd class="row-note">
-          F&ouml;ruts&auml;tter att du och dina n&auml;rst&aring;ende fick minst {formatSEK(egenLon)} i
-          kontant l&ouml;n fr&aring;n bolaget {IBB_AR}, annars begr&auml;nsas det av 50&times;-taket.
+          Begr&auml;nsat till 50 g&aring;nger l&ouml;nen p&aring; {formatSEK(egenLon)}. F&ouml;r hela utrymmet p&aring;
+          {formatSEK(direktResult.lonebaseratRaw)} hade du eller n&aring;gon n&auml;rst&aring;ende beh&ouml;vt minst
+          {formatSEK(lonForFulltUtrymme)} i kontant l&ouml;n fr&aring;n bolaget {varden.loneAr}.
         </dd>
       {/if}
     </div>
@@ -51,14 +58,13 @@
       </div>
     {/if}
     <div class="row total">
-      <dt>Totalt</dt>
+      <dt>Ditt gr&auml;nsbelopp</dt>
       <dd>{formatSEK(totalt)}</dd>
     </div>
   </dl>
 
   <p class="explanation">
     Delar du ut hela utrymmet blir skatten {formatSEK(totalt * KAPITALSKATT)}.
-    Utdelning d&auml;r&ouml;ver beskattas som tj&auml;nsteinkomst, ca 50&nbsp;%.
     Det du inte delar ut sparas till n&auml;sta &aring;r.
   </p>
 </div>
@@ -103,6 +109,12 @@
     font-size: 0.85rem;
     color: var(--color-text-muted);
     margin-top: var(--spacing-xs);
+  }
+
+  .gransbelopp {
+    font-size: 0.9rem;
+    margin-bottom: var(--spacing-md);
+    max-width: 65ch;
   }
 
   .ledger {

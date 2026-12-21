@@ -1,10 +1,8 @@
 import {
-  IBB,
   GRUNDBELOPP_FACTOR,
   LONEAVDRAG_FACTOR,
   LONEBASERAT_PERCENTAGE,
   LONEBASERAT_CAP_FACTOR,
-  RANTA_PROCENT,
   OMKOSTNAD_TRÖSKEL,
   KAPITALSKATT,
   PROGRESSIV_SKATT_APPROX,
@@ -18,11 +16,11 @@ import {
  * @param {number} totalLonesumma - Total lönesumma i bolaget (kr)
  * @param {number} egenLon - Ägarens egen lön (kr)
  * @param {number} omkostnadsbelopp - Anskaffningsvärde för aktierna (kr)
- * @param {number} ibb - Inkomstbasbelopp (default IBB)
+ * @param {object} varden - Årets { ibb, rantaProcent }, se arsvarden() i constants.js
  * @param {number[]} ovrigaAgarandelar - Ägarandelar 0-1 i övriga fåmansbolag (påverkar grundbeloppets proportionering)
  * @returns {object} Objekt med alla beräkningskomponenter
  */
-export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnadsbelopp = 0, ibb = IBB, ovrigaAgarandelar = []) {
+export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnadsbelopp, { ibb, rantaProcent }, ovrigaAgarandelar = []) {
   // 1. Grundbelopp med eventuell proportionering (max 4 IBB totalt över alla bolag)
   const fullGrundbelopp = GRUNDBELOPP_FACTOR * ibb; // 4 × IBB = taket
   const rawGrundbelopp = agarandel * fullGrundbelopp;
@@ -50,7 +48,7 @@ export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnad
 
   // 4. Ränta på omkostnadsbelopp: (belopp - 100 000) × (SLR + 9%)
   const rantaBas = Math.max(0, omkostnadsbelopp - OMKOSTNAD_TRÖSKEL);
-  const rantaUtrymme = rantaBas * RANTA_PROCENT;
+  const rantaUtrymme = rantaBas * rantaProcent;
 
   // 5. Gränsbelopp = grundbelopp + lönebaserat utrymme + ränta
   const gransbelopp = grundbelopp + lonebaseratUtrymme + rantaUtrymme;
@@ -86,10 +84,16 @@ export function beraknaGransbelopp(agarandel, totalLonesumma, egenLon, omkostnad
  * @param {number} arligKostnad - Holdingbolagets årliga merkostnad (kr)
  * @param {number} startKostnad - Engångskostnad för att starta holdingbolaget (kr)
  * @param {number|null} planeradUtdelning - Planerat årligt uttag (kr); null = fullt uttag av holdinggränsbeloppet
- * @returns {object} Besparing och netto vid uttaget, break-even-uttag (null om det
- *   aldrig lönar sig) och antal månader tills startkostnaden är intjänad
+ * Sparat utdelningsutrymme täcker vid fortsatt direkt ägande den del av uttaget som
+ * överstiger årets gränsbelopp. Tills det är förbrukat ger holdingbolaget ingen skattevinst.
+ *
+ * @param {number} sparatUtrymme - Sparat utdelningsutrymme vid direkt ägande (kr)
+ * @returns {object} Besparing och netto per år när inget sparat utrymme finns kvar,
+ *   motsvarande för första året (forstaAret), antal hela år det sparade utrymmet täcker
+ *   uttaget (arMedSparat), break-even-uttag (null om det aldrig lönar sig) och antal
+ *   månader tills startkostnaden är intjänad
  */
-export function beraknaBreakEven(gransDirekt, gransHolding, arligKostnad, startKostnad = 0, planeradUtdelning = null) {
+export function beraknaBreakEven(gransDirekt, gransHolding, arligKostnad, startKostnad = 0, planeradUtdelning = null, sparatUtrymme = 0) {
   const skatteskillnad = PROGRESSIV_SKATT_APPROX - KAPITALSKATT;
   const extraUtrymme = Math.max(0, gransHolding - gransDirekt);
   const planerad = planeradUtdelning != null;
@@ -100,6 +104,19 @@ export function beraknaBreakEven(gransDirekt, gransHolding, arligKostnad, startK
   const besparing = lagbeskattatExtra * skatteskillnad;
   const netto = besparing - arligKostnad;
   const lonsamt = netto > 0;
+
+  // Första året: det sparade utrymmet täcker först så mycket det räcker till
+  const overDirekt = Math.max(0, uttag - gransDirekt);
+  const extraForsta = Math.min(Math.max(0, overDirekt - sparatUtrymme), extraUtrymme);
+  const besparingForsta = extraForsta * skatteskillnad;
+  const nettoForsta = besparingForsta - arligKostnad;
+  const forstaAret = {
+    lagbeskattatExtra: extraForsta,
+    besparing: besparingForsta,
+    netto: nettoForsta,
+    lonsamt: nettoForsta > 0,
+  };
+  const arMedSparat = overDirekt > 0 ? Math.floor(sparatUtrymme / overDirekt) : 0;
 
   const kanLona = extraUtrymme * skatteskillnad > arligKostnad;
   const breakEvenUttag = kanLona ? gransDirekt + arligKostnad / skatteskillnad : null;
@@ -114,6 +131,8 @@ export function beraknaBreakEven(gransDirekt, gransHolding, arligKostnad, startK
     besparing,
     netto,
     lonsamt,
+    forstaAret,
+    arMedSparat,
     breakEvenUttag,
     aterbetalningManader,
   };

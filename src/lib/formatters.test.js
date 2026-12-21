@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatPercentDecimal } from './formatters.js';
-import { RANTA_PROCENT, SLR } from './constants.js';
+import { AR_VARDEN, UTDELNINGSAR_VAL, arsvarden } from './constants.js';
 
 // Intl använder hårt mellanslag före "%"
 const norm = (s) => s.replace(/\s/g, ' ');
@@ -11,9 +11,9 @@ describe('formatPercentDecimal', () => {
     expect(norm(formatPercentDecimal(0.0255 + 0.09))).toBe('11,55 %');
   });
 
-  it('visar den aktiva räntesatsen exakt som SLR + 9 procentenheter', () => {
-    const forvantat = Math.round((SLR + 0.09) * 10_000) / 100; // t.ex. 11.55
-    expect(norm(formatPercentDecimal(RANTA_PROCENT))).toBe(`${String(forvantat).replace('.', ',')} %`);
+  it.each(UTDELNINGSAR_VAL)('visar räntesatsen för %i exakt som SLR + 9 procentenheter', (ar) => {
+    const forvantat = Math.round((AR_VARDEN[ar].slr + 0.09) * 10_000) / 100; // t.ex. 11.55
+    expect(norm(formatPercentDecimal(arsvarden(ar).rantaProcent))).toBe(`${String(forvantat).replace('.', ',')} %`);
   });
 
   it('skriver jämna procent utan decimaler', () => {

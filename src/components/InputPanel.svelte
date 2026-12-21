@@ -1,23 +1,24 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
-  import { clamp, parseNumber, roundTo, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { aterstall, clamp, parseNumber, roundTo, handleFocus, handleKeydown } from '../lib/numberInput.js';
+  import { UTDELNINGSAR_VAL } from '../lib/constants.js';
   import NumberField from './NumberField.svelte';
 
   let {
+    ar = $bindable(),
+    varden,
     agarandel = $bindable(),
     totalLonesumma = $bindable(),
+    egenLon = $bindable(),
     omkostnadsbeloppDirekt = $bindable(),
     sparatUtrymme = $bindable(),
-    omkostnadsbeloppHolding = $bindable(),
-    holdingKostnad = $bindable(),
-    holdingStartKostnad = $bindable(),
     ovrigaBolag = $bindable(),
-    dotterbolagOverride = $bindable(),
+    exempel,
     shareUrl,
   } = $props();
 
   // Förklaringar för fält som inte är sifferfält; sifferfälten hanterar sina egna
-  let hjalp = $state({ ovriga: false, dotter: false });
+  let hjalp = $state({ ovriga: false });
 
   let kopierad = $state(false);
   let kopieringsfel = $state(false);
@@ -34,9 +35,9 @@
   }
 </script>
 
-<div class="card input-panel">
+<div class="card input-panel" id="dina-uppgifter">
   <div class="panel-header">
-    <h2>Parametrar</h2>
+    <h2>Dina uppgifter</h2>
     <button type="button" class="share-btn" onclick={kopieraLank} data-umami-event="Kopiera länk">
       {kopierad ? 'Kopierad!' : 'Kopiera länk'}
     </button>
@@ -45,11 +46,23 @@
     <p class="input-help">Kunde inte kopiera. Kopiera l&auml;nken fr&aring;n adressf&auml;ltet i st&auml;llet.</p>
   {/if}
 
-  <h3 class="section-label">1 &middot; Ditt bolag</h3>
+  {#if exempel}
+    <p class="exempel"><strong>Exempel.</strong> Byt till dina egna siffror, s&aring; f&ouml;ljer resultatet med.</p>
+  {/if}
+
+  <fieldset class="ar-val">
+    <legend>Utdelning under</legend>
+    {#each UTDELNINGSAR_VAL as val}
+      <label>
+        <input type="radio" name="utdelningsar" value={val} bind:group={ar} />
+        <span>{val}</span>
+      </label>
+    {/each}
+  </fieldset>
 
   <NumberField
     id="agarandel"
-    label="Andel i operativbolaget"
+    label="Din ägarandel"
     bind:value={agarandel}
     min={1}
     max={100}
@@ -66,7 +79,16 @@
     bind:value={totalLonesumma}
     sliderMax={15_000_000}
     step={50_000}
-    help="Alla anställdas utbetalda bruttolöner under föregående år, inklusive dina egna. Förmåner och lön som täcks av statliga lönebidrag räknas inte."
+    help="Alla anställdas utbetalda bruttolöner under {varden.loneAr}, inklusive dina egna. Förmåner och lön som täcks av statliga lönebidrag räknas inte."
+  />
+
+  <NumberField
+    id="egen-lon"
+    label="Din lön {varden.loneAr}"
+    bind:value={egenLon}
+    sliderMax={1_500_000}
+    step={10_000}
+    help="Kontant bruttolön från bolaget under {varden.loneAr}, inklusive lön från dotterföretag. Fick en närstående, t.ex. make eller förälder, högre lön från bolaget anger du den i stället. Det lönebaserade utrymmet får vara högst 50 gånger beloppet."
   />
 
   <NumberField
@@ -84,7 +106,7 @@
     bind:value={sparatUtrymme}
     sliderMax={3_000_000}
     step={10_000}
-    help="Outnyttjat utdelningsutrymme från tidigare år. Finns på förra årets K10."
+    help="Outnyttjat utdelningsutrymme från tidigare år. Finns på din K10 för {varden.loneAr}, som sparat utdelningsutrymme till nästa år."
   />
 
   <div class="input-group ovriga-group">
@@ -123,11 +145,11 @@
           value={formatPercent(bolag.andel)}
           onfocus={handleFocus}
           onblur={(e) => {
-            const val = parseNumber(e.target.value);
+            const val = parseNumber(e.target.value, { decimaltal: true });
             if (!isNaN(val)) {
               ovrigaBolag[i].andel = clamp(roundTo(val, 2), 1, 100);
               e.target.value = formatPercent(ovrigaBolag[i].andel);
-            }
+            } else aterstall(e);
           }}
           onkeydown={handleKeydown}
         />
@@ -136,80 +158,68 @@
     {/each}
     <button class="add-btn" onclick={() => ovrigaBolag.push({ namn: '', andel: 100 })}>+ L&auml;gg till bolag</button>
   </div>
-
-  <h3 class="section-label">2 &middot; Holdingbolag</h3>
-  <p class="section-help">Antas &auml;gas till 100&nbsp;% av dig och &auml;ga din andel av bolaget ovan.</p>
-
-  {#if agarandel <= 50}
-    <div class="input-group">
-      <div class="group-label">
-        <label class="checkbox-row">
-          <input type="checkbox" bind:checked={dotterbolagOverride} />
-          <span>Best&auml;mmande inflytande</span>
-        </label>
-        <button
-          type="button"
-          class="help-btn"
-          aria-expanded={hjalp.dotter}
-          aria-controls="dotter-hjalp"
-          aria-label="Förklaring: bestämmande inflytande"
-          onclick={() => (hjalp.dotter = !hjalp.dotter)}
-        >?</button>
-      </div>
-      {#if hjalp.dotter}
-        <p id="dotter-hjalp" class="input-help">
-          Kryssa i om holdingbolaget har best&auml;mmande inflytande (aktiebolagslagen 1 kap. 11 &sect;) via t.ex.
-          r&ouml;stmajoritet, styrelsemajoritet eller avtal &mdash; trots att kapitalandelen &auml;r h&ouml;gst 50&nbsp;%.
-          D&aring; r&auml;knas bolagets l&ouml;ner med i holdingbolagets l&ouml;neunderlag.
-        </p>
-      {/if}
-    </div>
-  {/if}
-
-  <NumberField
-    id="omkostnad-holding"
-    label="Omkostnadsbelopp"
-    bind:value={omkostnadsbeloppHolding}
-    sliderMax={5_000_000}
-    step={25_000}
-    help="Vad du betalar för aktierna i holdingbolaget, t.ex. aktiekapitalet."
-  />
-
-  <NumberField
-    id="holding-kostnad"
-    label="Årlig kostnad"
-    bind:value={holdingKostnad}
-    sliderMax={30_000}
-    step={500}
-    help="Bokföring, årsredovisning och bankavgifter för holdingbolaget."
-  />
-
-  <NumberField
-    id="holding-startkostnad"
-    label="Uppstartskostnad"
-    bind:value={holdingStartKostnad}
-    sliderMax={30_000}
-    step={500}
-    help="Engångskostnad för att starta holdingbolaget: bolagsordning, registrering och rådgivning."
-  />
 </div>
 
 <style>
-  .section-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--color-text-muted);
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--spacing-md);
-    margin-bottom: var(--spacing-md);
+  /* Tätare än standard, så att alla fält ryms på en vanlig laptop */
+  .input-panel :global(.field) {
+    margin-bottom: 1.05rem;
   }
 
-  .section-help {
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-    margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-lg);
+  .exempel {
+    background: var(--color-accent-light);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.85rem;
+    margin-bottom: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .ar-val {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    border: none;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .ar-val legend {
+    float: left;
+    margin-right: auto;
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .ar-val label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .ar-val input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ar-val span {
+    display: block;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 4px 12px;
+  }
+
+  .ar-val input:checked + span {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+  }
+
+  .ar-val input:focus-visible + span {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 
   .panel-header {
@@ -253,10 +263,6 @@
     gap: var(--spacing-xs);
   }
 
-  .group-label .checkbox-row {
-    margin-top: 0;
-  }
-
   .label-text {
     font-weight: 500;
     font-size: 0.95rem;
@@ -297,7 +303,7 @@
     font-size: 0.85rem;
     color: var(--color-text);
     background: transparent;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     padding: 3px 8px;
     font-family: inherit;
@@ -308,10 +314,6 @@
   .ovriga-namn::placeholder {
     color: var(--color-text-muted);
     font-style: italic;
-  }
-
-  .ovriga-namn:hover {
-    border-color: var(--color-border);
   }
 
   .ovriga-namn:focus {
@@ -358,20 +360,4 @@
     border-color: var(--color-primary);
   }
 
-  .checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    margin-top: var(--spacing-sm);
-    font-size: 0.85rem;
-    font-weight: 400;
-    cursor: pointer;
-  }
-
-  .checkbox-row input[type="checkbox"] {
-    accent-color: var(--color-primary);
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-  }
 </style>
