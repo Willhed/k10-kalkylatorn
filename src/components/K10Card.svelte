@@ -3,10 +3,12 @@
   import { DEKLARATIONSAR } from '../lib/constants.js';
   import { aterstall, clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
   import { beraknaK10, raknaDotterforetag, normaliseraPersonnummer, normaliseraOrgnr, skapaBlanketterSru, tillLatin1 } from '../lib/k10.js';
+  import { lasUtkast, sparaUtkast, rensaUtkast } from '../lib/k10Utkast.js';
 
   // Steg 3 har egna fält för allt, eftersom K10 kräver de faktiska värdena medan panelen är
-  // till för att pröva scenarier. Panelens värden kan hämtas med en knapp. Personuppgifterna
-  // här sparas inte i den delbara länken och lämnar aldrig webbläsaren.
+  // till för att pröva scenarier. Panelens värden kan hämtas med en knapp. Inget härifrån
+  // följer med i den delbara länken eller lämnar webbläsaren. Uppgifterna finns kvar i fliken
+  // vid omladdning, utom personnummer och namn (se k10Utkast.js).
   const LONEAR = DEKLARATIONSAR - 1;
 
   let {
@@ -19,18 +21,20 @@
     ovrigaBolag: panelOvriga = $bindable(),
   } = $props();
 
+  const utkast = lasUtkast();
+
   let personnummer = $state('');
   let namn = $state('');
-  let orgnr = $state('');
-  let aktierAgda = $state(0);
-  let aktierTotalt = $state(0);
-  let lonesumma = $state(0);
-  let sparatUtrymme = $state(0);
-  let omkostnadsbelopp = $state(0);
+  let orgnr = $state(utkast.orgnr);
+  let aktierAgda = $state(utkast.aktierAgda);
+  let aktierTotalt = $state(utkast.aktierTotalt);
+  let lonesumma = $state(utkast.lonesumma);
+  let sparatUtrymme = $state(utkast.sparatUtrymme);
+  let omkostnadsbelopp = $state(utkast.omkostnadsbelopp);
   // Övriga fåmansbolag: { namn, andel (procent) }, som i panelen
-  let ovrigaBolag = $state([]);
+  let ovrigaBolag = $state(utkast.ovrigaBolag);
   // Dotterföretag: { orgnr (som skrivet), loner, andel (procent) }; blanketten har plats för fyra
-  let dotterforetag = $state([]);
+  let dotterforetag = $state(utkast.dotterforetag);
   // Blanketten har fyra rutor för organisationsnummer till dotterföretag där du eller
   // närstående har tagit ut lön (fältnamnstabellen: "Om löneuttag enligt ovan gjorts i
   // dotterföretag"). Övriga dotterföretag behöver organisationsnummer bara för beräkningen.
@@ -55,9 +59,31 @@
       fritextKopierad = false;
     }
   }
-  let egenLon = $state(0);
-  let utdelning = $state(0);
-  let bekraftat = $state(false);
+  let egenLon = $state(utkast.egenLon);
+  let utdelning = $state(utkast.utdelning);
+  let bekraftat = $state(utkast.bekraftat);
+
+  let ifyllt = $derived(
+    rensaUtkast({
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
+      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+    })
+  );
+  let harUppgifter = $derived(
+    !!personnummer || !!namn || !!orgnr || JSON.stringify(ifyllt) !== JSON.stringify(rensaUtkast(null))
+  );
+  $effect(() => sparaUtkast(ifyllt));
+
+  function rensaAllt() {
+    ({
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
+      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+    } = rensaUtkast(null));
+    personnummer = '';
+    namn = '';
+    hamtat = false;
+  }
+
   // Vilka fälts förklaringar som är öppna
   let hjalp = $state({});
 
@@ -638,11 +664,22 @@
       Importera filen i e-tj&auml;nsten Inkomstdeklaration 1 n&auml;r den &ouml;ppnar v&aring;ren {DEKLARATIONSAR + 1}:
       fliken <em>Bilagor</em>, <em>Importera</em> vid K10. Kontrollera alltid uppgifterna i e-tj&auml;nsten
       innan du skriver under &ndash; du ansvarar sj&auml;lv f&ouml;r din deklaration. Filen skapas i din
-      webbl&auml;sare; personnumret skickas ingenstans och sparas inte i l&auml;nken.
+      webbl&auml;sare; personnumret skickas ingenstans och sparas inte.
     </p>
   {:else}
     <p class="note">Ange antalet aktier f&ouml;r att se din K10.</p>
   {/if}
+
+  <div class="sparas">
+    <p>
+      Det du fyller i h&auml;r finns kvar i den h&auml;r fliken om sidan laddas om, men inte n&auml;r du
+      har st&auml;ngt den. Personnummer och namn sparas inte. Rensa n&auml;r du &auml;r klar om du delar dator
+      med n&aring;gon.
+    </p>
+    {#if harUppgifter}
+      <button type="button" class="hamta-btn" onclick={rensaAllt}>Rensa steg 3</button>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -1099,6 +1136,23 @@
     font-size: 0.8rem;
     color: var(--color-text-muted);
     margin-top: var(--spacing-sm);
+  }
+
+  .sparas {
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm) var(--spacing-md);
+    font-size: 0.8rem;
+    margin-top: var(--spacing-lg);
+    padding-top: var(--spacing-md);
+  }
+
+  .sparas p {
+    flex: 1 1 18rem;
   }
 
   .howto {
