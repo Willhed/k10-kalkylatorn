@@ -1,20 +1,27 @@
 <script>
   import { mailtoLink } from '../lib/contact.js';
   import { DEKLARATIONSAR } from '../lib/constants.js';
-  import { formatSEK } from '../lib/formatters.js';
 
   let { varden } = $props();
 </script>
 
 <header class="header">
   <h1>K10-kalkylatorn</h1>
-  <p class="subtitle">R&auml;kna ut ditt utdelningsutrymme enligt nya 3:12-reglerna &mdash; och se om ett holdingbolag l&ouml;nar sig</p>
-  <span class="badge">Utdelning {varden.ar} &middot; IBB {formatSEK(varden.ibb)}</span>
-  <a class="badge" href="#k10">K10 f&ouml;r inkomst&aring;r {DEKLARATIONSAR}</a>
-  <div class="cta-row">
-    <span class="cta-label">Vill du ha personlig r&aring;dgivning?</span>
-    <a href={mailtoLink()} class="btn btn-primary" data-umami-event="Mejl – header">Skicka mejl</a>
-  </div>
+  <p class="subtitle">F&ouml;r dig som &auml;ger ett f&aring;mansbolag. R&auml;kna ut hur mycket du kan dela ut till 20&nbsp;% skatt enligt nya 3:12-reglerna.</p>
+  <nav class="ingangar" aria-label="Vad vill du g&ouml;ra?">
+    <a href="#dina-uppgifter" class="ingang" data-umami-event="Ing&aring;ng – utdelning">
+      <strong>R&auml;kna p&aring; utdelning</strong>
+      <span>Planera {varden.ar}, med eller utan holdingbolag</span>
+    </a>
+    <a href="#k10" class="ingang" data-umami-event="Ing&aring;ng – K10">
+      <strong>Skapa min K10</strong>
+      <span>Inkomst&aring;r {DEKLARATIONSAR}, deklareras {DEKLARATIONSAR + 1}</span>
+    </a>
+  </nav>
+  <p class="radgivning">
+    Vill du ha personlig r&aring;dgivning?
+    <a href={mailtoLink()} data-umami-event="Mejl – header">Skicka mejl</a>
+  </p>
 </header>
 
 <style>
@@ -36,55 +43,45 @@
     margin-bottom: var(--spacing-sm);
   }
 
-  .badge {
-    display: inline-block;
-    background: var(--color-primary-bg);
-    color: var(--color-primary);
-    padding: var(--spacing-xs) var(--spacing-md);
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
+  .ingangar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-md);
+    max-width: 720px;
+    margin: var(--spacing-md) auto 0;
   }
 
-  .cta-row {
+  .ingang {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spacing-sm);
-    flex-wrap: wrap;
-    margin-top: var(--spacing-md);
-    padding: var(--spacing-sm) var(--spacing-lg);
-    background: var(--color-primary-bg);
-    border-radius: var(--border-radius);
-    border: 1px solid var(--color-border);
-    width: fit-content;
-    max-width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .cta-label {
-    font-size: 0.875rem;
-    color: var(--color-text-muted);
-  }
-
-  .btn {
-    display: inline-block;
-    padding: 6px var(--spacing-md);
+    flex-direction: column;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-primary);
     border-radius: var(--border-radius-sm);
+    color: var(--color-text-muted);
     font-size: 0.85rem;
-    font-weight: 600;
+    line-height: 1.4;
+    padding: var(--spacing-sm) var(--spacing-md);
     text-decoration: none;
-    transition: opacity 0.15s;
-    white-space: nowrap;
+    transition: background-color 0.15s ease;
   }
 
-  .btn:hover {
-    opacity: 0.85;
+  .ingang:hover {
+    background: var(--color-primary-bg);
   }
 
-  .btn-primary {
-    background: var(--color-primary);
-    color: #ffffff;
+  .ingang strong {
+    color: var(--color-primary);
+    font-size: 1rem;
+  }
+
+  .radgivning {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    margin-top: var(--spacing-md);
+  }
+
+  .radgivning a {
+    color: var(--color-primary);
+    font-weight: 600;
   }
 </style>

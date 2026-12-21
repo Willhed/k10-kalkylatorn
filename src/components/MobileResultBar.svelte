@@ -4,7 +4,7 @@
   // Fast resultatrad längst ner på mobil. Panelen ligger först där, så utan
   // raden syns inget resultat medan man ändrar värden. Döljs när resultaten
   // (target) redan syns på skärmen.
-  let { utrymme, breakEven, target } = $props();
+  let { exempel, utrymme, breakEven, target } = $props();
 
   let resultatSyns = $state(false);
   // Sparat utrymme skjuter upp skattevinsten, så att första året skiljer sig från de följande
@@ -22,7 +22,7 @@
 
 <nav class="mobile-bar" class:dold={resultatSyns} aria-label="Resultat" inert={resultatSyns}>
   <a href="#utdelningsutrymme" data-umami-event="Resultatrad – utrymme">
-    <span class="bar-label">Ditt utrymme</span>
+    <span class="bar-label">{exempel ? 'Utrymme, exempel' : 'Ditt utrymme'}</span>
     <span class="bar-value">{formatSEK(utrymme)}</span>
   </a>
   <a href="#holdingbolag" data-umami-event="Resultatrad – holding">

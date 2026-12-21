@@ -133,7 +133,7 @@
     </table>
   </div>
   <p class="table-note">
-    Holdingbolaget &auml;gs till 100 % av dig. Om operativbolaget &auml;r ett dotterf&ouml;retag
+    Holdingbolaget &auml;gs till 100 % av dig. Om ditt bolag &auml;r ett dotterf&ouml;retag
     (mer &auml;n h&auml;lften av r&ouml;sterna eller annat best&auml;mmande inflytande enligt
     aktiebolagslagen 1 kap. 11 &sect;) r&auml;knas l&ouml;ner fr&aring;n dotterf&ouml;retaget in i
     K10-ber&auml;kningen. Kalkylatorn r&auml;knar med att din r&ouml;standel &auml;r lika stor som

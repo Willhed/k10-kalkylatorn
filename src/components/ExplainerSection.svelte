@@ -35,14 +35,14 @@
       <h2 class="card-title">Varför holdingbolag?</h2>
       <p>
         Den stora fördelen med ett holdingbolag är <strong>skatteuppskov</strong>.
-        Utdelning från driftsbolaget till holdingbolaget är skattefri
+        Utdelning från ditt bolag till holdingbolaget är skattefri
         (näringsbetingade andelar), vilket innebär att du kan återinvestera
         hela vinsten utan att betala privatskatt — du betalar först när du
         faktiskt tar ut pengarna privat.
       </p>
       <p>
         Det ger en kraftig ränta-på-ränta-effekt över tid. Holdingbolaget
-        fungerar också som en "kassa" om du säljer driftsbolaget — vinsten på
+        fungerar också som en "kassa" om du säljer ditt bolag — vinsten på
         aktierna är skattefri för holdingbolaget och kan återinvesteras i ny verksamhet.
       </p>
     </div>
@@ -51,9 +51,9 @@
       <h2 class="card-title">Direkt ägande vs holdingbolag</h2>
       <ul>
         <li><strong>Grundbelopp</strong> — större via holdingbolag om du äger mindre än 100&nbsp;% av bolaget. Du äger holdingbolaget helt och får därför hela grundbeloppet (4&nbsp;×&nbsp;IBB), mot bara din andel vid direkt ägande.</li>
-        <li><strong>Lönebaserat utrymme</strong> — lika stort i båda fallen, förutsatt att driftsbolaget är dotterföretag till holdingbolaget, dvs. att holdingbolaget har mer än hälften av rösterna eller på annat sätt bestämmande inflytande, t.ex. rätt att utse mer än halva styrelsen. Annars räknas bolagets löner inte med.</li>
+        <li><strong>Lönebaserat utrymme</strong> — lika stort i båda fallen, förutsatt att ditt bolag är dotterföretag till holdingbolaget, dvs. att holdingbolaget har mer än hälften av rösterna eller på annat sätt bestämmande inflytande, t.ex. rätt att utse mer än halva styrelsen. Annars räknas bolagets löner inte med.</li>
         <li><strong>Skatt vid uttag</strong> — samma regler: 20&nbsp;% inom gränsbeloppet, tjänstebeskattning på överskott.</li>
-        <li><strong>Fördel holding</strong> — du styr när du tar ut privat; utdelning och aktievinster från driftsbolaget kommer in skattefritt i mellanledet.</li>
+        <li><strong>Fördel holding</strong> — du styr när du tar ut privat; utdelning och aktievinster från ditt bolag kommer in skattefritt i mellanledet.</li>
         <li><strong>Nackdel holding</strong> — ett bolag extra innebär mer bokföring, årsredovisning och initiala bolagskostnader.</li>
       </ul>
       <p>

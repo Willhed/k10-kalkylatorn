@@ -181,21 +181,21 @@
 
   <div class="hamta">
     <p>
-      Har du redan fyllt i panelen med dina faktiska v&auml;rden? Knappen h&auml;mtar
+      Har du redan fyllt i dina faktiska v&auml;rden under <em>Dina uppgifter</em> h&ouml;gst upp? Knappen h&auml;mtar
       {#if sammaAr}
         l&ouml;nesumma ({formatSEK(totalLonesumma)}), din l&ouml;n ({formatSEK(panelLon)}), sparat utrymme ({formatSEK(panelSparat)}),
       {/if}
       omkostnadsbelopp ({formatSEK(panelOmkostnad)}) och
       {panelOvriga.length === 1 ? '1 övrigt bolag' : `${panelOvriga.length || 'inga'} övriga bolag`}.
       {#if !sammaAr}
-        L&ouml;ner och sparat utrymme fyller du i sj&auml;lv, eftersom panelen r&auml;knar p&aring; {panelAr}
+        L&ouml;ner och sparat utrymme fyller du i sj&auml;lv, eftersom <em>Dina uppgifter</em> g&auml;ller {panelAr}
         och K10:an g&auml;ller {DEKLARATIONSAR}.
       {/if}
       {#if hamtat}
         <strong>H&auml;mtat.</strong> Kontrollera f&auml;lten nedan.
       {/if}
     </p>
-    <button type="button" class="hamta-btn" onclick={hamtaFranPanelen}>H&auml;mta fr&aring;n panelen</button>
+    <button type="button" class="hamta-btn" onclick={hamtaFranPanelen}>H&auml;mta mina uppgifter</button>
   </div>
 
   <div class="fields">
@@ -334,7 +334,7 @@
           <p id="k10-lonesumma-hjalp" class="help">
             Alla anst&auml;lldas utbetalda bruttol&ouml;ner under {LONEAR}, inklusive din egen. F&ouml;rm&aring;ner,
             kostnadsers&auml;ttningar och l&ouml;n som t&auml;cks av statliga l&ouml;nebidrag r&auml;knas inte.
-            Det h&auml;r &auml;r det faktiska beloppet, inte det du provar med i panelen.
+            Det h&auml;r &auml;r det faktiska beloppet, inte det du provar med i steg 1.
           </p>
         {/if}
       </div>
@@ -542,10 +542,10 @@
     <p class="andel">Din &auml;garandel enligt antalet aktier: {formatPercent(andelProcent)}</p>
     {#if andelSkiljer}
       <p class="andel-skiljer">
-        Panelen r&auml;knar med {formatPercent(agarandel)}.
+        Steg 1 r&auml;knar med {formatPercent(agarandel)}.
         {#if andelProcent >= 1}
           <button type="button" class="link-btn" onclick={() => (agarandel = andelProcent)}>
-            Anv&auml;nd {formatPercent(andelProcent)} i panelen
+            Anv&auml;nd {formatPercent(andelProcent)} i steg 1
           </button>
         {/if}
       </p>
@@ -585,7 +585,7 @@
       <button type="button" class="hamta-btn" onclick={visaHolding} data-umami-event="K10 till holding">
         Se om ett holdingbolag l&ouml;nar sig med dina siffror
       </button>
-      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till panelen och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2 f&ouml;r utdelning {DEKLARATIONSAR}.</small>
+      <small>Dina v&auml;rden f&ouml;rs &ouml;ver till steg 1 och kalkylatorn visar j&auml;mf&ouml;relsen i steg 2 f&ouml;r utdelning {DEKLARATIONSAR}.</small>
     </div>
 
     <h3 class="ladda-ner-rubrik">Ladda ner din K10</h3>
@@ -774,7 +774,7 @@
     font-family: inherit;
     font-size: 1rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }
@@ -950,7 +950,7 @@
     font-family: inherit;
     font-size: 0.95rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }
@@ -975,7 +975,7 @@
     font-family: inherit;
     font-size: 0.95rem;
     padding: 4px 8px;
-    border: 1.5px solid var(--color-border);
+    border: 1.5px solid var(--color-input-border);
     border-radius: 6px;
     color: var(--color-text);
   }

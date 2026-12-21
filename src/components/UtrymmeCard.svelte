@@ -2,7 +2,7 @@
   import { formatSEK } from '../lib/formatters.js';
   import { KAPITALSKATT } from '../lib/constants.js';
 
-  let { varden, direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt } = $props();
+  let { varden, direktResult, sparatUtrymme, egenLon, lonForFulltUtrymme, utrymme: totalt, exempel } = $props();
 </script>
 
 <div class="card utrymme-card" id="utdelningsutrymme">
@@ -11,9 +11,15 @@
   <div class="hero">
     <span class="hero-amount">{formatSEK(totalt)}</span>
     <span class="hero-label">
-      kan tas ut som utdelning till 20&nbsp;% skatt {varden.ar}, vid direkt &auml;gande
+      {#if exempel}<strong>Exempel:</strong>{/if}
+      s&aring; mycket kan du dela ut till 20&nbsp;% skatt {varden.ar} om du &auml;ger bolaget direkt
     </span>
   </div>
+
+  <p class="gransbelopp">
+    Beloppet kallas <strong>gr&auml;nsbelopp</strong>. Utdelning upp till gr&auml;nsbeloppet beskattas med
+    20&nbsp;%, och utdelning d&auml;r&ouml;ver som l&ouml;n, ca 50&nbsp;%. S&aring; h&auml;r r&auml;knas det fram:
+  </p>
 
   <dl class="ledger">
     <div class="row">
@@ -52,14 +58,13 @@
       </div>
     {/if}
     <div class="row total">
-      <dt>Totalt</dt>
+      <dt>Ditt gr&auml;nsbelopp</dt>
       <dd>{formatSEK(totalt)}</dd>
     </div>
   </dl>
 
   <p class="explanation">
     Delar du ut hela utrymmet blir skatten {formatSEK(totalt * KAPITALSKATT)}.
-    Utdelning d&auml;r&ouml;ver beskattas som tj&auml;nsteinkomst, ca 50&nbsp;%.
     Det du inte delar ut sparas till n&auml;sta &aring;r.
   </p>
 </div>
@@ -104,6 +109,12 @@
     font-size: 0.85rem;
     color: var(--color-text-muted);
     margin-top: var(--spacing-xs);
+  }
+
+  .gransbelopp {
+    font-size: 0.9rem;
+    margin-bottom: var(--spacing-md);
+    max-width: 65ch;
   }
 
   .ledger {
