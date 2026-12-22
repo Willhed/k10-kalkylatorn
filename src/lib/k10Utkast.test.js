@@ -14,8 +14,9 @@ const UTKAST = {
   omkostnadsbelopp: 100_000,
   sparatUtrymme: 50_000,
   utdelning: 200_000,
+  narstaendeTjanst: 40_000,
   orgnr: '556000-0100',
-  bekraftat: true,
+  villkorOk: true,
   ovrigaBolag: [{ namn: 'Bygg AB', andel: 60 }],
   dotterforetag: [{ orgnr: '165560000100', loner: 300_000, andel: 80, loneuttag: true }],
 };

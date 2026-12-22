@@ -9,7 +9,7 @@ import { normaliseraOrgnr } from './k10.js';
 // Året ingår i nyckeln: uppgifterna gäller bara det årets K10
 const NYCKEL = `k10-utkast-${DEKLARATIONSAR}`;
 
-const BELOPP = ['aktierAgda', 'aktierTotalt', 'lonesumma', 'egenLon', 'omkostnadsbelopp', 'sparatUtrymme', 'utdelning'];
+const BELOPP = ['aktierAgda', 'aktierTotalt', 'lonesumma', 'egenLon', 'omkostnadsbelopp', 'sparatUtrymme', 'utdelning', 'narstaendeTjanst'];
 
 const belopp = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
 const andel = (v) => (Number.isFinite(v) && v > 0 && v <= 100 ? v : 100);
@@ -26,7 +26,7 @@ export function rensaUtkast(u) {
   return {
     ...Object.fromEntries(BELOPP.map((falt) => [falt, belopp(kalla[falt])])),
     orgnr: orgnr(kalla.orgnr),
-    bekraftat: kalla.bekraftat === true,
+    villkorOk: kalla.villkorOk === true,
     ovrigaBolag: lista(kalla.ovrigaBolag).map((b) => ({ namn: text(b.namn), andel: andel(b.andel) })),
     dotterforetag: lista(kalla.dotterforetag).map((d) => ({
       orgnr: orgnr(d.orgnr),

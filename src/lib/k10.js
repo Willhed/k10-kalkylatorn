@@ -32,6 +32,8 @@ const kronor = (x) => Math.floor(Math.round(x * 100) / 100);
  * @param {number} u.omkostnadsbelopp - Omkostnadsbelopp för dina aktier
  * @param {number} u.sparatUtrymme - Sparat utdelningsutrymme från föregående års K10
  * @param {number} u.utdelning - Utdelning du fått under inkomståret
+ * @param {number} [u.narstaendeTjanst] - Utdelning från bolaget som närstående tar upp i tjänst
+ *   samma år; taket gäller närståendekretsen sammanlagt (57 kap. 20 a § IL)
  * @param {number[]} u.ovrigaAgarandelar - Ägarandelar 0-1 i övriga fåmansbolag
  * @param {object} v - Årsvärden; standard är deklarationsårets
  * @returns {object} Rutor i blankettens ordning samt summor att föra till Inkomstdeklaration 1
@@ -75,9 +77,10 @@ export function beraknaK10(u, v = {}) {
   // B. Utdelning; fylls bara i om du fått utdelning
   let tjanst = 0;
   let kapital = 0;
+  const takKvar = Math.max(0, takTjanst - (u.narstaendeTjanst ?? 0));
   let sparatTillNastaAr = gransbelopp;
   if (u.utdelning > 0) {
-    tjanst = Math.min(Math.max(0, u.utdelning - gransbelopp), takTjanst);
+    tjanst = Math.min(Math.max(0, u.utdelning - gransbelopp), takKvar);
     sparatTillNastaAr = Math.max(0, gransbelopp - u.utdelning);
     const inomGrans = Math.min(u.utdelning, gransbelopp);
     const skattepliktigInom = Math.round((inomGrans * 2) / 3);
