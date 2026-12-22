@@ -1,6 +1,6 @@
 <script>
   import { formatSEK, formatPercent } from '../lib/formatters.js';
-  import { DEKLARATIONSAR } from '../lib/constants.js';
+  import { DEKLARATIONSAR, K10_BLANKETT } from '../lib/constants.js';
   import { aterstall, clamp, parseNumber, roundTo, handleBlur, handleFocus, handleKeydown } from '../lib/numberInput.js';
   import { beraknaK10, raknaDotterforetag, normaliseraPersonnummer, normaliseraOrgnr, skapaBlanketterSru, tillLatin1 } from '../lib/k10.js';
   import { lasUtkast, sparaUtkast, rensaUtkast } from '../lib/k10Utkast.js';
@@ -61,12 +61,13 @@
   }
   let egenLon = $state(utkast.egenLon);
   let utdelning = $state(utkast.utdelning);
-  let bekraftat = $state(utkast.bekraftat);
+  let narstaendeTjanst = $state(utkast.narstaendeTjanst);
+  let villkorOk = $state(utkast.villkorOk);
 
   let ifyllt = $derived(
     rensaUtkast({
-      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
-      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning, narstaendeTjanst,
+      orgnr, villkorOk, ovrigaBolag, dotterforetag,
     })
   );
   let harUppgifter = $derived(
@@ -76,8 +77,8 @@
 
   function rensaAllt() {
     ({
-      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning,
-      orgnr, bekraftat, ovrigaBolag, dotterforetag,
+      aktierAgda, aktierTotalt, lonesumma, egenLon, omkostnadsbelopp, sparatUtrymme, utdelning, narstaendeTjanst,
+      orgnr, villkorOk, ovrigaBolag, dotterforetag,
     } = rensaUtkast(null));
     personnummer = '';
     namn = '';
@@ -131,6 +132,7 @@
           omkostnadsbelopp,
           sparatUtrymme,
           utdelning,
+          narstaendeTjanst,
           ovrigaAgarandelar: ovrigaBolag.map((b) => b.andel / 100),
           // Rader utan giltigt organisationsnummer räknas inte; nedladdningen spärras tills de rättas
           dotterforetag: dotterforetag
@@ -153,7 +155,7 @@
     k10 ? Object.keys(AVSNITT).filter((a) => k10.rutor.some((r) => r.avsnitt === a)) : []
   );
 
-  let kanLaddaNer = $derived(k10 && pnr && org && bekraftat && dotterOk);
+  let kanLaddaNer = $derived(k10 && pnr && org && villkorOk && dotterOk);
 
   function laddaNer() {
     const sru = skapaBlanketterSru({ personnummer: pnr, namn, orgnr: org, aktierAgda, aktierTotalt, rutor: k10.rutor, dotterOrgnr: loneuttagNr });
@@ -181,12 +183,19 @@
     <ul>
       <li>bolaget och alla dess dotterf&ouml;retag &auml;r svenska,</li>
       <li>du &auml;gde aktierna hela {LONEAR} och vid ing&aring;ngen av {DEKLARATIONSAR},</li>
-      <li>du inte s&aring;lt eller gett bort aktier under {DEKLARATIONSAR},</li>
+      <li>du varken k&ouml;pt, s&aring;lt, f&aring;tt, &auml;rvt eller gett bort aktier i bolaget under {DEKLARATIONSAR},</li>
+      <li>du anv&auml;nder aktiernas faktiska omkostnadsbelopp, inte index- eller kapitalunderlagsregeln f&ouml;r &auml;ldre aktier,</li>
+      <li>du inte har konvertibler, optioner eller andra r&auml;tter i bolaget (de deklareras p&aring; K10A),</li>
       <li>ingen make, maka eller sambo &auml;ger aktier i bolaget (sambo r&auml;knas om ni har varit gifta eller har eller har haft barn tillsammans).</li>
     </ul>
+    <p class="hjalp-behovs">
+      <strong>Ta hj&auml;lp av en skatter&aring;dgivare eller Skatteverket</strong> om bolaget har g&aring;tt i
+      konkurs eller likvidation, eller om du har f&aring;tt dina aktier genom ett andelsbyte. D&aring;
+      g&auml;ller s&auml;rskilda regler som verktyget inte r&auml;knar med.
+    </p>
     <label class="checkbox-row">
-      <input type="checkbox" bind:checked={bekraftat} />
-      <span>Allt ovan st&auml;mmer f&ouml;r mig</span>
+      <input type="checkbox" bind:checked={villkorOk} />
+      <span>Allt i listan st&auml;mmer f&ouml;r mig, och inget av fallen som kr&auml;ver hj&auml;lp g&auml;ller</span>
     </label>
   </div>
 
@@ -540,6 +549,27 @@
         {/if}
       </div>
       <div class="field">
+        {@render rubrik('narst', 'Närståendes utdelning som beskattas som tjänst')}
+        <input
+          id="k10-narst"
+          class="input-number"
+          type="text"
+          inputmode="numeric"
+          value={formatSEK(narstaendeTjanst)}
+          onfocus={handleFocus}
+          onblur={(e) => handleBlur(e, 0, Infinity, (v) => (narstaendeTjanst = v), formatSEK)}
+          onkeydown={handleKeydown}
+        />
+        {#if hjalp.narst}
+          <p id="k10-narst-hjalp" class="help">
+            Du och dina n&auml;rst&aring;ende delar p&aring; ett tak f&ouml;r hur mycket utdelning fr&aring;n bolaget som
+            beskattas som tj&auml;nst: {formatSEK(K10_BLANKETT.takTjanstUtdelning)} f&ouml;r {DEKLARATIONSAR}. Ange summan av p. 2.3
+            p&aring; deras K10 f&ouml;r samma bolag. Har ingen n&auml;rst&aring;ende f&aring;tt utdelning &ouml;ver sitt
+            gr&auml;nsbelopp, l&aring;t den vara 0 kr.
+          </p>
+        {/if}
+      </div>
+      <div class="field">
         {@render rubrik('sparat', `Sparat utrymme från K10 för ${LONEAR}`)}
         <input
           id="k10-sparat"
@@ -564,7 +594,9 @@
     </fieldset>
   </div>
 
-  {#if k10}
+  {#if k10 && !villkorOk}
+    <p class="note" role="status">Bekr&auml;fta h&ouml;gst upp att verktyget passar ditt fall f&ouml;r att se din K10.</p>
+  {:else if k10}
     <p class="andel">Din &auml;garandel enligt antalet aktier: {formatPercent(andelProcent)}</p>
     {#if andelSkiljer}
       <p class="andel-skiljer">
@@ -657,7 +689,7 @@
       Ladda ner K10 som SRU-fil
     </button>
     {#if !kanLaddaNer}
-      <p class="note">Fyll i personnummer och organisationsnummer och bekr&auml;fta att ditt fall st&auml;mmer.</p>
+      <p class="note">Fyll i personnummer och organisationsnummer, och r&auml;tta eventuella fel vid dotterf&ouml;retagen.</p>
     {/if}
 
     <p class="howto">
@@ -723,6 +755,12 @@
 
   .scope ul {
     margin: var(--spacing-xs) 0 var(--spacing-sm) var(--spacing-lg);
+  }
+
+  .hjalp-behovs {
+    border-top: 1px solid var(--color-border);
+    margin: var(--spacing-sm) 0;
+    padding-top: var(--spacing-sm);
   }
 
   .checkbox-row {

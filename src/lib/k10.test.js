@@ -126,6 +126,15 @@ describe('beraknaK10 – avsnitt B, utdelning', () => {
     expect(ruta(k10, '2.10')).toBe(2_386_533);
     expect(k10.sparatTillNastaAr).toBe(0);
   });
+
+  it('räknar av närståendes tjänstebeskattade utdelning från taket (57 kap. 20 a § IL)', () => {
+    const k10 = beraknaK10({ ...BAS, utdelning: 10_000_000, narstaendeTjanst: 7_000_000 }, AR);
+    expect(ruta(k10, '2.3')).toBe(506_000);
+    expect(ruta(k10, '2.7')).toBe(322_400);
+    expect(ruta(k10, '2.9')).toBe(9_171_600);
+    // Har närstående redan nått taket blir inget tjänst, och taket blir aldrig negativt
+    expect(beraknaK10({ ...BAS, utdelning: 10_000_000, narstaendeTjanst: 8_000_000 }, AR).tjanst).toBe(0);
+  });
 });
 
 describe('personnummer och organisationsnummer', () => {
